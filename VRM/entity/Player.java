@@ -35,7 +35,6 @@ public class Player extends Entity {
 
         setDefaultValues();
         getPlayerImage();
-
     }
 
     public void setDefaultValues() {
@@ -44,7 +43,6 @@ public class Player extends Entity {
         worldY = gp.tileSize * 21;
         speed = 4;
         direzione = "Giu";
-
         // Stato del player
         maxLife = 6;
         life = maxLife;
@@ -127,6 +125,9 @@ public class Player extends Entity {
             int npcIndex = gp.cChecker.checkEntity(this, gp.npc);
             interactNPC(npcIndex);
 
+            // collisione con mostri
+            int monsterIndex = gp.cChecker.checkEntity(this, gp.monster);
+            contactMonster(monsterIndex);
             // CHECK EVENTI
             gp.eHandler.checkEvent();
 
@@ -187,6 +188,14 @@ public class Player extends Entity {
         }
     }
 
+    public void contactMonster(int i) {
+
+        if (i != 999) {
+
+            life -= 1;
+        }
+    }
+
     public void draw(Graphics2D g2) {
 
         // g2.setColor(Color.WHITE);
@@ -232,5 +241,4 @@ public class Player extends Entity {
         g2.drawImage(image, screenX, screenY, null);
 
     }
-
 }

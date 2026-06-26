@@ -1,28 +1,19 @@
 package VRM.oggetti;
 
-import java.io.IOException;
-
-import javax.imageio.ImageIO;
-
+import VRM.entity.Entity;
 import VRM.main.GamePanel;
 
-public class OBJ_Key extends SuperOggetti {
+public class OBJ_Key extends Entity {
 
     GamePanel gp;
 
     public OBJ_Key(GamePanel gp) {
+        super(gp);
 
         this.gp = gp;
 
         name = "Key";
-        try {
-
-            image = ImageIO.read(getClass().getResourceAsStream("/VRM/res/oggetti/key.png"));
-            uTool.scaleImage(image, gp.tileSize, gp.tileSize);
-
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
+        down1 = setup("/VRM/res/oggetti/key");
 
     }
 

@@ -4,12 +4,14 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 
 import javax.swing.JPanel;
 import VRM.entity.Entity;
 
 import VRM.entity.Player;
-import VRM.oggetti.SuperOggetti;
 import VRM.tile.TileManager;
 
 public class GamePanel extends JPanel implements Runnable {
@@ -47,9 +49,10 @@ public class GamePanel extends JPanel implements Runnable {
     // entità e oggetti
 
     public Player player = new Player(this, keyH);
-    public SuperOggetti obj[] = new SuperOggetti[10]; // numero di oggetti che possiamo avere
-
+    public Entity obj[] = new Entity[10]; // numero di oggetti che possiamo avere
     public Entity npc[] = new Entity[10]; // numero di npc che possiamo avere
+    public Entity monster[] = new Entity[20];
+    ArrayList<Entity> entityList = new ArrayList<>();
 
     // Stato di gioco
     public int gameState;
@@ -79,6 +82,7 @@ public class GamePanel extends JPanel implements Runnable {
 
         aSetter.setObject();
         aSetter.setNPC();
+        aSetter.setMonster();
         gameState = titleState;
 
     }
@@ -131,13 +135,22 @@ public class GamePanel extends JPanel implements Runnable {
     public void update() {
 
         if (gameState == playState) {
+
             // giocatore
             player.update();
+
             // NPC
             for (int i = 0; i < npc.length; i++) {
                 if (npc[i] != null) {
                     npc[i].update();
                 }
+            }
+            for (int i = 0; i < monster.length; i++) {
+
+                if (monster[i] != null) {
+                    monster[i].update();
+                }
+
             }
         }
 
@@ -167,21 +180,45 @@ public class GamePanel extends JPanel implements Runnable {
             // tile prima del player così non disegniamo sopra al personaggio
             tileM.draw(g2);
 
-            // Oggetti
-            for (int i = 0; i < obj.length; i++) {
-                if (obj[i] != null) { // ci serve sapere se abbiamo uno slot oggetti vuoto oppure no
-                    obj[i].draw(g2, this);
-                }
-            }
-            // NPC
+            // aggiunge le entità alla lista
+            entityList.add(player);
+
             for (int i = 0; i < npc.length; i++) {
                 if (npc[i] != null) {
-                    npc[i].draw(g2);
+                    entityList.add(npc[i]);
                 }
             }
 
-            // giocatore
-            player.draw(g2);
+            for (int i = 0; i < obj.length; i++) {
+                if (obj[i] != null) {
+                    entityList.add(obj[i]);
+                }
+            }
+
+            for (int i = 0; i < monster.length; i++) {
+                if (monster[i] != null) {
+                    entityList.add(monster[i]);
+                }
+            }
+
+            // SORT
+            Collections.sort(entityList, new Comparator<Entity>() {
+
+                public int compare(Entity e1, Entity e2) {
+                    int result = Integer.compare(e1.worldY, e2.worldY);
+                    return result;
+                }
+
+            });
+
+            // DISEGNA
+            for (int i = 0; i < entityList.size(); i++) {
+                entityList.get(i).draw(g2);
+            }
+            // LISTA ENTITA' VUOTA
+            for (int i = 0; i < entityList.size(); i++) {
+                entityList.remove(i);
+            }
 
             // UI
             ui.draw(g2);
@@ -223,4 +260,3 @@ public class GamePanel extends JPanel implements Runnable {
     }
 
 }
-

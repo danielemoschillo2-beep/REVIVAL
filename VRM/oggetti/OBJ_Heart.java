@@ -1,33 +1,18 @@
 package VRM.oggetti;
 
-import java.io.IOException;
-
-import javax.imageio.ImageIO;
-
+import VRM.entity.Entity;
 import VRM.main.GamePanel;
 
-public class OBJ_Heart extends SuperOggetti {
-
-    GamePanel gp;
+public class OBJ_Heart extends Entity {
 
     public OBJ_Heart(GamePanel gp) {
 
-        this.gp = gp;
+        super(gp);
 
         name = "Heart";
-        try {
-
-            image = ImageIO.read(getClass().getResourceAsStream("/VRM/res/oggetti/heart_full.png"));
-            image2 = ImageIO.read(getClass().getResourceAsStream("/VRM/res/oggetti/heart_half.png"));
-            image3 = ImageIO.read(getClass().getResourceAsStream("/VRM/res/oggetti/heart_blank.png"));
-            image = uTool.scaleImage(image, gp.tileSize, gp.tileSize);
-            image2 = uTool.scaleImage(image2, gp.tileSize, gp.tileSize);
-            image3 = uTool.scaleImage(image3, gp.tileSize, gp.tileSize);
-
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
+        image = setup("/VRM/res/oggetti/heart_full");
+        image2 = setup("/VRM/res/oggetti/heart_half");
+        image3 = setup("/VRM/res/oggetti/heart_blank");
 
     }
-
 }
