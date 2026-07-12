@@ -1,5 +1,6 @@
 package VRM.entity;
 
+import java.awt.AlphaComposite;
 //import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
@@ -33,8 +34,12 @@ public class Player extends Entity {
         solidArea.width = 32;
         solidArea.height = 32;
 
+        attackArea.width = 36;
+        attackArea.height = 36;
+
         setDefaultValues();
         getPlayerImage();
+        getPlayerAttackImage();
     }
 
     public void setDefaultValues() {
@@ -51,54 +56,40 @@ public class Player extends Entity {
 
     public void getPlayerImage() {
 
-        up1 = setup("/VRM/res/player/boy_up_1");
-        up2 = setup("/VRM/res/player/boy_up_2");
-        down1 = setup("/VRM/res/player/boy_down_1");
-        down2 = setup("/VRM/res/player/boy_down_2");
-        left1 = setup("/VRM/res/player/boy_left_1");
-        left2 = setup("/VRM/res/player/boy_left_2");
-        right1 = setup("/VRM/res/player/boy_right_1");
-        right2 = setup("/VRM/res/player/boy_right_2");
+        up1 = setup("/VRM/res/player/boy_up_1", gp.tileSize, gp.tileSize);
+        up2 = setup("/VRM/res/player/boy_up_2", gp.tileSize, gp.tileSize);
+        down1 = setup("/VRM/res/player/boy_down_1", gp.tileSize, gp.tileSize);
+        down2 = setup("/VRM/res/player/boy_down_2", gp.tileSize, gp.tileSize);
+        left1 = setup("/VRM/res/player/boy_left_1", gp.tileSize, gp.tileSize);
+        left2 = setup("/VRM/res/player/boy_left_2", gp.tileSize, gp.tileSize);
+        right1 = setup("/VRM/res/player/boy_right_1", gp.tileSize, gp.tileSize);
+        right2 = setup("/VRM/res/player/boy_right_2", gp.tileSize, gp.tileSize);
 
     }
 
-    // public void getPlayerImage() {
+    public void getPlayerAttackImage() {
 
-    // try {
-
-    // File f1 = new File("./src/player/boy_up_1.png");
-    // File f2 = new File("./src/player/boy_up_2.png");
-
-    // File f3 = new File("./src/player/boy_down_1.png");
-    // File f4 = new File("./src/player/boy_down_2.png");
-
-    // File f5 = new File("./src/player/boy_left_1.png");
-    // File f6 = new File("./src/player/boy_left_2.png");
-
-    // File f7 = new File("./src/player/boy_right_1.png");
-    // File f8 = new File("./src/player/boy_right_2.png");
-
-    // up1 = ImageIO.read(f1);
-    // up2 = ImageIO.read(f2);
-
-    // down1 = ImageIO.read(f3);
-    // down2 = ImageIO.read(f4);
-
-    // left1 = ImageIO.read(f5);
-    // left2 = ImageIO.read(f6);
-
-    // right1 = ImageIO.read(f7);
-    // right2 = ImageIO.read(f8);
-
-    // } catch (IOException e) {
-    // e.printStackTrace();
-    // }
-    // }
+        attackUp1 = setup("/VRM/res/player/boy_attack_up_1", gp.tileSize, gp.tileSize * 2);
+        attackUp2 = setup("/VRM/res/player/boy_attack_up_2", gp.tileSize, gp.tileSize * 2);
+        attackDown1 = setup("/VRM/res/player/boy_attack_down_1", gp.tileSize, gp.tileSize * 2);
+        attackDown2 = setup("/VRM/res/player/boy_attack_down_2", gp.tileSize, gp.tileSize * 2);
+        attackLeft1 = setup("/VRM/res/player/boy_attack_left_1", gp.tileSize * 2, gp.tileSize);
+        attackLeft2 = setup("/VRM/res/player/boy_attack_left_2", gp.tileSize * 2, gp.tileSize);
+        attackRight1 = setup("/VRM/res/player/boy_attack_right_1", gp.tileSize * 2, gp.tileSize);
+        attackRight2 = setup("/VRM/res/player/boy_attack_right_2", gp.tileSize * 2, gp.tileSize);
+    }
 
     public void update() {
 
+        if (attacking == true) {
+
+            attacking();
+            return;
+
+        }
+
         if (keyH.movimentoSu == true || keyH.movimentoDestra == true ||
-                keyH.movimentoGiu == true || keyH.movimentoSinistra == true) {
+                keyH.movimentoGiu == true || keyH.movimentoSinistra == true || keyH.enterPressed == true) {
 
             if (keyH.movimentoSu == true) {
                 direzione = "Su";
@@ -131,10 +122,8 @@ public class Player extends Entity {
             // CHECK EVENTI
             gp.eHandler.checkEvent();
 
-            gp.keyH.enterPressed = false;
-
             // se la collsione è false il giocatore non deve potersi muovere
-            if (collisionOn == false) {
+            if (collisionOn == false && keyH.enterPressed == false) {
                 switch (direzione) {
                     case "Su":
                         worldY -= speed;
@@ -151,6 +140,8 @@ public class Player extends Entity {
                 }
 
             }
+
+            gp.keyH.enterPressed = false;
 
             spriteCounter++;
             if (spriteCounter > 13) { // fa cambiare l'immagine
@@ -171,6 +162,64 @@ public class Player extends Entity {
             }
         }
 
+        // fuori dallo stato dei testi
+        if (invincible == true) {
+            invincibleCounter++;
+            if (invincibleCounter > 60) {
+                invincible = false;
+                invincibleCounter = 0;
+            }
+        }
+
+    }
+
+    public void attacking() {
+
+        spriteCounter++;
+
+        if (spriteCounter <= 5) {
+            spriteNum = 1;
+        }
+        if (spriteCounter > 5 && spriteCounter <= 25) {
+            spriteNum = 2;
+
+            int currentWorldX = worldX;
+            int currentWorldY = worldY;
+            int solidAreaWidth = solidArea.width;
+            int solidAreaHeight = solidArea.height;
+
+            switch (direzione) {
+                case "Su":
+                    worldY -= attackArea.height;
+                    break;
+                case "Giu":
+                    worldY += attackArea.height;
+                    break;
+                case "Sinistra":
+                    worldX -= attackArea.width;
+                    break;
+                case "Destra":
+                    worldX += attackArea.width;
+                    break;
+            }
+            // area solida dell'attacco
+            solidArea.width = attackArea.width;
+            solidArea.height = attackArea.height;
+            // check della collisione dell'attacco
+            int monsterIndex = gp.cChecker.checkEntity(this, gp.monster);
+            damageMonster(monsterIndex);
+
+            worldX = currentWorldX;
+            worldY = currentWorldY;
+            solidArea.width = solidAreaWidth;
+            solidArea.height = solidAreaHeight;
+
+        }
+        if (spriteCounter > 25) {
+            spriteNum = 1;
+            spriteCounter = 0;
+            attacking = false;
+        }
     }
 
     public void pickUpObject(int i) {
@@ -180,11 +229,16 @@ public class Player extends Entity {
     }
 
     public void interactNPC(int i) {
-        if (i != 999) {
 
-            gp.gameState = gp.dialogueState;
-            gp.npc[i].speak();
+        if (gp.keyH.enterPressed == true) {
 
+            if (i != 999) {
+                gp.gameState = gp.dialogueState;
+                gp.npc[i].speak();
+
+            } else if (!attacking) {
+                attacking = true;
+            }
         }
     }
 
@@ -192,8 +246,27 @@ public class Player extends Entity {
 
         if (i != 999) {
 
-            life -= 1;
+            if (invincible == false) {
+                life -= 1;
+                invincible = true;
+            }
         }
+    }
+
+    public void damageMonster(int i) {
+
+        if (i != 999) {
+
+            if (gp.monster[i].invincible == false) {
+                gp.monster[i].life -= 1;
+                gp.monster[i].invincible = true;
+
+                if (gp.monster[i].life <= 0) {
+                    gp.monster[i] = null;
+                }
+            }
+        }
+
     }
 
     public void draw(Graphics2D g2) {
@@ -204,41 +277,98 @@ public class Player extends Entity {
 
         BufferedImage image = null;
 
+        int tempScreenX = screenX;
+        int tempScreenY = screenY;
+
         switch (direzione) {
             case "Su":
-                if (spriteNum == 1) {
-                    image = up1;
+                if (attacking == false) {
+                    if (spriteNum == 1) {
+                        image = up1;
+                    }
+                    if (spriteNum == 2) {
+                        image = up2;
+                    }
                 }
-                if (spriteNum == 2) {
-                    image = up2;
+                if (attacking == true) {
+                    tempScreenY = screenY - gp.tileSize;
+                    if (spriteNum == 1) {
+                        image = attackUp1;
+                    }
+                    if (spriteNum == 2) {
+                        image = attackUp2;
+                    }
                 }
                 break;
             case "Giu":
-                if (spriteNum == 1) {
-                    image = down1;
+                if (attacking == false) {
+                    if (spriteNum == 1) {
+                        image = down1;
+                    }
+                    if (spriteNum == 2) {
+                        image = down2;
+                    }
                 }
-                if (spriteNum == 2) {
-                    image = down2;
+                if (attacking == true) {
+                    if (spriteNum == 1) {
+                        image = attackDown1;
+                    }
+                    if (spriteNum == 2) {
+                        image = attackDown2;
+                    }
                 }
                 break;
             case "Destra":
-                if (spriteNum == 1) {
-                    image = right1;
+                if (attacking == false) {
+                    if (spriteNum == 1) {
+                        image = right1;
+                    }
+                    if (spriteNum == 2) {
+                        image = right2;
+                    }
                 }
-                if (spriteNum == 2) {
-                    image = right2;
+                if (attacking == true) {
+                    if (spriteNum == 1) {
+                        image = attackRight1;
+                    }
+                    if (spriteNum == 2) {
+                        image = attackRight2;
+                    }
                 }
                 break;
             case "Sinistra":
-                if (spriteNum == 1) {
-                    image = left1;
+                if (attacking == false) {
+                    if (spriteNum == 1) {
+                        image = left1;
+                    }
+                    if (spriteNum == 2) {
+                        image = left2;
+                    }
                 }
-                if (spriteNum == 2) {
-                    image = left2;
+                if (attacking == true) {
+                    tempScreenX = screenX - gp.tileSize;
+                    if (spriteNum == 1) {
+                        image = attackLeft1;
+                    }
+                    if (spriteNum == 2) {
+                        image = attackLeft2;
+                    }
                 }
                 break;
         }
-        g2.drawImage(image, screenX, screenY, null);
+
+        if (invincible == true) {
+            if (invincibleCounter % 20 < 10) {
+                g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.3f));
+            } else {
+                g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1f));
+            }
+        }
+
+        g2.drawImage(image, tempScreenX, tempScreenY, null);
+
+        // reset AlphaComposite
+        g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1f));
 
     }
 }

@@ -10,7 +10,7 @@ public class OBJ_Chest extends Entity {
         super(gp);
 
         name = "chest";
-        down1 = setup("/VRM/res/oggetti/chest");
+        down1 = setup("/VRM/res/oggetti/chest", gp.tileSize, gp.tileSize);
         down2 = down1;
         collision = true;
     }

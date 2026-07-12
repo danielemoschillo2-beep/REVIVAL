@@ -9,7 +9,7 @@ public class OBJ_Boots extends Entity {
 
         super(gp);
         name = "Boots";
-        down1 = setup("/VRM/res/oggetti/Boots");
+        down1 = setup("/VRM/res/oggetti/Boots", gp.tileSize, gp.tileSize);
 
     }
 

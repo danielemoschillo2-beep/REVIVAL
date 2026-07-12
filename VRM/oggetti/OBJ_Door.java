@@ -9,7 +9,7 @@ public class OBJ_Door extends Entity {
         super(gp);
 
         name = "door";
-        down1 = setup("/VRM/res/oggetti/door");
+        down1 = setup("/VRM/res/oggetti/door", gp.tileSize, gp.tileSize);
         down2 = down1;
         collision = true;
 

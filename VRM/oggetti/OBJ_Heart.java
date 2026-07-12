@@ -10,9 +10,9 @@ public class OBJ_Heart extends Entity {
         super(gp);
 
         name = "Heart";
-        image = setup("/VRM/res/oggetti/heart_full");
-        image2 = setup("/VRM/res/oggetti/heart_half");
-        image3 = setup("/VRM/res/oggetti/heart_blank");
+        image = setup("/VRM/res/oggetti/heart_full", gp.tileSize, gp.tileSize);
+        image2 = setup("/VRM/res/oggetti/heart_half", gp.tileSize, gp.tileSize);
+        image3 = setup("/VRM/res/oggetti/heart_blank", gp.tileSize, gp.tileSize);
 
     }
 }

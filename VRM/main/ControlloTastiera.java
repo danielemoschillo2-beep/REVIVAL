@@ -53,7 +53,7 @@ public class ControlloTastiera implements KeyListener {
         }
 
         // palyState
-        if (gp.gameState == gp.playState) {
+        else if (gp.gameState == gp.playState) {
 
             if (code == KeyEvent.VK_W) {
 
@@ -70,6 +70,9 @@ public class ControlloTastiera implements KeyListener {
             if (code == KeyEvent.VK_D) {
 
                 movimentoDestra = true;
+            }
+            if (code == KeyEvent.VK_ENTER) {
+                enterPressed = true;
             }
             if (code == KeyEvent.VK_P) {
 
@@ -131,7 +134,7 @@ public class ControlloTastiera implements KeyListener {
         }
         if (code == KeyEvent.VK_ENTER) {
 
-            enterPressed = true;
+            enterPressed = false;
         }
 
     }
