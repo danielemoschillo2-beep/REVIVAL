@@ -32,8 +32,13 @@ public class Entity {
     public boolean collisionOn = false;
     public int actionLockCounter = 0;
 
+    public boolean alive = true;
+    public boolean dying = false;
+
     public boolean invincible = false;
     public int invincibleCounter = 0;
+
+    int dyingCounter = 0;
 
     public boolean attacking = false;
 
@@ -194,6 +199,11 @@ public class Entity {
                     g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1f));
                 }
             }
+            if (dying == true) {
+
+                dyingAnimation(g2);
+
+            }
 
             g2.drawImage(image, screenX, screenY, null);
 
@@ -201,6 +211,35 @@ public class Entity {
             g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1f));
         }
 
+    }
+
+    public void dyingAnimation(Graphics2D g2) {
+
+        dyingCounter++;
+
+        // Lampeggio tra visibile e quasi trasparente
+        if (dyingCounter % 10 < 5) {
+
+            g2.setComposite(
+                    AlphaComposite.getInstance(
+                            AlphaComposite.SRC_OVER,
+                            0.15f));
+
+        } else {
+
+            g2.setComposite(
+                    AlphaComposite.getInstance(
+                            AlphaComposite.SRC_OVER,
+                            1f));
+        }
+
+        // Dopo circa 1 secondo il mostro viene eliminato
+        if (dyingCounter > 60) {
+
+            dying = false;
+            alive = false;
+            dyingCounter = 0;
+        }
     }
 
     public BufferedImage setup(String imagePath, int width, int height) {
