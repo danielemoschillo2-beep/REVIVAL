@@ -25,89 +25,124 @@ public class ControlloTastiera implements KeyListener {
 
         // Menu principale
         if (gp.gameState == gp.titleState) {
-
-            if (code == KeyEvent.VK_W) {
-                gp.ui.commandNum--;
-                if (gp.ui.commandNum < 0) {
-                    gp.ui.commandNum = 2;
-                }
-            }
-            if (code == KeyEvent.VK_S) {
-                gp.ui.commandNum++;
-                if (gp.ui.commandNum > 2) {
-                    gp.ui.commandNum = 0;
-                }
-            }
-            if (code == KeyEvent.VK_ENTER) {
-                if (gp.ui.commandNum == 0) {
-                    gp.gameState = gp.playState;
-                    gp.playMusic(0);
-                }
-                if (gp.ui.commandNum == 1) {
-                    // DOPO
-                }
-                if (gp.ui.commandNum == 2) {
-                    System.exit(0);
-                }
-            }
+            titleState(code);
         }
 
         // palyState
         else if (gp.gameState == gp.playState) {
-
-            if (code == KeyEvent.VK_W) {
-
-                movimentoSu = true;
-            }
-            if (code == KeyEvent.VK_S) {
-
-                movimentoGiu = true;
-            }
-            if (code == KeyEvent.VK_A) {
-
-                movimentoSinistra = true;
-            }
-            if (code == KeyEvent.VK_D) {
-
-                movimentoDestra = true;
-            }
-            if (code == KeyEvent.VK_ENTER) {
-                enterPressed = true;
-            }
-            if (code == KeyEvent.VK_P) {
-
-                if (gp.gameState == gp.playState) {
-                    gp.gameState = gp.pauseState;
-                }
-            }
-
-            // Debug
-            if (code == KeyEvent.VK_T) {
-                if (checkDrawTime == false) {
-                    checkDrawTime = true;
-                } else if (checkDrawTime == true) {
-                    checkDrawTime = false;
-                }
-            }
-
+            playState(code);
         }
         // PAUSA
         else if (gp.gameState == gp.pauseState) {
-
-            if (code == KeyEvent.VK_P) {
-
-                if (gp.gameState == gp.pauseState) {
-                    gp.gameState = gp.playState;
-                }
-            }
-
+            pauseState(code);
         }
         // DIALOGO
         else if (gp.gameState == gp.dialogueState) {
+            dialogueState(code);
+        }
+        // STAZ
+        else if (gp.gameState == gp.characterState) {
+            characterState(code);
+        }
 
-            if (code == KeyEvent.VK_ENTER) {
+    }
+
+    public void titleState(int code) {
+
+        if (code == KeyEvent.VK_W) {
+            gp.ui.commandNum--;
+            if (gp.ui.commandNum < 0) {
+                gp.ui.commandNum = 2;
+            }
+        }
+        if (code == KeyEvent.VK_S) {
+            gp.ui.commandNum++;
+            if (gp.ui.commandNum > 2) {
+                gp.ui.commandNum = 0;
+            }
+        }
+        if (code == KeyEvent.VK_ENTER) {
+            if (gp.ui.commandNum == 0) {
+                gp.gameState = gp.playState;
+                gp.playMusic(0);
+            }
+            if (gp.ui.commandNum == 1) {
+                // DOPO
+            }
+            if (gp.ui.commandNum == 2) {
+                System.exit(0);
+            }
+        }
+
+    }
+
+    public void playState(int code) {
+
+        if (code == KeyEvent.VK_W) {
+
+            movimentoSu = true;
+        }
+        if (code == KeyEvent.VK_S) {
+
+            movimentoGiu = true;
+        }
+        if (code == KeyEvent.VK_A) {
+
+            movimentoSinistra = true;
+        }
+        if (code == KeyEvent.VK_D) {
+
+            movimentoDestra = true;
+        }
+        if (code == KeyEvent.VK_C) {
+
+            gp.gameState = gp.characterState;
+
+        }
+        if (code == KeyEvent.VK_ENTER) {
+            enterPressed = true;
+        }
+        if (code == KeyEvent.VK_P) {
+
+            if (gp.gameState == gp.playState) {
+                gp.gameState = gp.pauseState;
+            }
+        }
+
+        // Debug
+        if (code == KeyEvent.VK_T) {
+            if (checkDrawTime == false) {
+                checkDrawTime = true;
+            } else if (checkDrawTime == true) {
+                checkDrawTime = false;
+            }
+        }
+
+    }
+
+    public void pauseState(int code) {
+
+        if (code == KeyEvent.VK_P) {
+
+            if (gp.gameState == gp.pauseState) {
                 gp.gameState = gp.playState;
             }
+        }
+
+    }
+
+    public void dialogueState(int code) {
+
+        if (code == KeyEvent.VK_ENTER) {
+            gp.gameState = gp.playState;
+        }
+
+    }
+
+    public void characterState(int code) {
+
+        if (code == KeyEvent.VK_C) {
+            gp.gameState = gp.playState;
         }
 
     }

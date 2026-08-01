@@ -1,6 +1,7 @@
 package VRM.entity;
 
 import java.awt.AlphaComposite;
+import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
@@ -35,6 +36,9 @@ public class Entity {
     public boolean alive = true;
     public boolean dying = false;
 
+    boolean hpBarOn = false;
+    int hpBarCounter = 0;
+
     public boolean invincible = false;
     public int invincibleCounter = 0;
 
@@ -54,6 +58,20 @@ public class Entity {
     // Stati del personaggio
     public int maxLife;
     public int life;
+    public int dexterity;
+    public int attack;
+    public int defense;
+    public int exp;
+    public int nextLevelExp;
+    public int coin;
+    public int level;
+    public int strength;
+    public Entity currentWeapon;
+    public Entity currentShield;
+
+    // Oggetti Panics
+    public int attackValue;
+    public int defenseValue;
 
     public Entity(GamePanel gp) {
         this.gp = gp;
@@ -61,6 +79,10 @@ public class Entity {
 
     public void setAction() {
         // da implementare
+    }
+
+    public void damageReaction() {
+
     }
 
     public void speak() {
@@ -179,6 +201,27 @@ public class Entity {
                     }
                     break;
             }
+
+            // Barra della vita dei mostri
+            if (type == 2 && hpBarOn == true) {
+
+                double oneScale = (double) gp.tileSize / maxLife;
+                double hpBarValue = oneScale * life;
+
+                g2.setColor(new Color(35, 35, 35));
+                g2.fillRect(screenX - 1, screenY - 16, gp.tileSize + 2, 8);
+
+                g2.setColor(new Color(255, 0, 30));
+                g2.fillRect(screenX, screenY - 15, (int) hpBarValue, 6);
+
+                hpBarCounter++;
+
+                if (hpBarCounter > 600) {
+                    hpBarCounter = 0;
+                    hpBarOn = false;
+                }
+            }
+
             spriteCounter++;
 
             if (spriteCounter > 12) {
@@ -193,6 +236,8 @@ public class Entity {
             }
 
             if (invincible == true) {
+                hpBarOn = true;
+                hpBarCounter = 0;
                 if (invincibleCounter % 20 < 10) {
                     g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.4f));
                 } else {

@@ -9,6 +9,8 @@ import java.awt.image.BufferedImage;
 
 import VRM.main.ControlloTastiera;
 import VRM.main.GamePanel;
+import VRM.oggetti.OBJ_Shield_Wood;
+import VRM.oggetti.OBJ_Sword_Normal;
 
 public class Player extends Entity {
 
@@ -17,6 +19,7 @@ public class Player extends Entity {
     public final int screenX;
     public final int screenY;
     int standCounter = 0;
+    public boolean attackCanceled = false;
 
     public Player(GamePanel gp, ControlloTastiera keyH) {
 
@@ -48,10 +51,28 @@ public class Player extends Entity {
         worldY = gp.tileSize * 21;
         speed = 4;
         direzione = "Giu";
+
         // Stato del player
         maxLife = 6;
         life = maxLife;
+        level = 1;
+        strength = 1; // più sei forte più danno fai
+        dexterity = 1; // più alto meno difesa
+        exp = 0;
+        nextLevelExp = 5;
+        coin = 0;
+        currentWeapon = new OBJ_Sword_Normal(gp);
+        currentShield = new OBJ_Shield_Wood(gp);
+        attack = getAttack();
+        defense = getDefence();
+    }
 
+    public int getAttack() {
+        return attack = strength * currentWeapon.attackValue;
+    }
+
+    public int getDefence() {
+        return defense = dexterity * currentShield.defenseValue;
     }
 
     public void getPlayerImage() {
@@ -141,6 +162,13 @@ public class Player extends Entity {
 
             }
 
+            if (keyH.enterPressed == true && attackCanceled == false) {
+                gp.playSE(7);
+                attacking = true;
+                spriteCounter = 0;
+            }
+
+            attackCanceled = false;
             gp.keyH.enterPressed = false;
 
             spriteCounter++;
@@ -233,12 +261,10 @@ public class Player extends Entity {
         if (gp.keyH.enterPressed == true) {
 
             if (i != 999) {
+                attackCanceled = true;
                 gp.gameState = gp.dialogueState;
                 gp.npc[i].speak();
 
-            } else if (!attacking) {
-                gp.playSE(7);
-                attacking = true;
             }
         }
     }
@@ -263,6 +289,7 @@ public class Player extends Entity {
                 gp.playSE(6);
                 gp.monster[i].life -= 1;
                 gp.monster[i].invincible = true;
+                gp.monster[i].damageReaction();
 
                 if (gp.monster[i].life <= 0) {
                     gp.monster[i].dying = true;
