@@ -37,8 +37,9 @@ public class GamePanel extends JPanel implements Runnable {
     private int currentFps = 0;
 
     // Sistema
+    public final ResourceLoader resourceLoader = new ResourceLoader();
     TileManager tileM = new TileManager(this);
-    public ControlloTastiera keyH = new ControlloTastiera(this);
+    public KeyHandler keyHandler = new KeyHandler(this);
     Sound music = new Sound();
     Sound se = new Sound();
     public CollisionChecker cChecker = new CollisionChecker(this);
@@ -49,10 +50,8 @@ public class GamePanel extends JPanel implements Runnable {
 
     // entità e oggetti
 
-    public Player player = new Player(this, keyH);
-    public Entity obj[] = new Entity[10]; // numero di oggetti che possiamo avere
-    public Entity npc[] = new Entity[10]; // numero di npc che possiamo avere
-    public Entity monster[] = new Entity[20];
+    public final EntityManager entityManager = new EntityManager();
+    public Player player = new Player(this, keyHandler);
     ArrayList<Entity> entityList = new ArrayList<>();
 
     // Stato di gioco
@@ -75,21 +74,21 @@ public class GamePanel extends JPanel implements Runnable {
         this.setPreferredSize(new Dimension(screenWidth, screenHeight));
         this.setBackground(Color.BLACK);
         this.setDoubleBuffered(true);
-        this.addKeyListener(keyH);
+        this.addKeyListener(keyHandler);
         this.setFocusable(true);
 
     }
 
     public void setupGame() { // lo chiamiamo prima che il gameThred cominci
 
-        aSetter.setObject();
-        aSetter.setNPC();
-        aSetter.setMonster();
+        aSetter.setObjects();
+        aSetter.setNpcs();
+        aSetter.setMonsters();
         gameState = titleState;
 
     }
 
-    public void StartGameThread() {
+    public void startGameThread() {
 
         gameThread = new Thread(this);
         gameThread.start();
@@ -141,30 +140,7 @@ public class GamePanel extends JPanel implements Runnable {
             // giocatore
             player.update();
 
-            // NPC
-            for (int i = 0; i < npc.length; i++) {
-                if (npc[i] != null) {
-                    npc[i].update();
-                }
-            }
-            for (int i = 0; i < monster.length; i++) {
-
-                if (monster[i] != null) {
-
-                    if (monster[i].alive == true) {
-
-                        monster[i].update();
-
-                    }
-                    if (monster[i].alive == false) {
-
-                        monster[i] = null;
-
-                    }
-
-                }
-
-            }
+            entityManager.update();
         }
 
         if (gameState == pauseState) {
@@ -179,7 +155,7 @@ public class GamePanel extends JPanel implements Runnable {
 
         // Debug
         long drawStart = 0;
-        if (keyH.checkDrawTime == true) {
+        if (keyHandler.checkDrawTime == true) {
             drawStart = System.nanoTime();
         }
 
@@ -196,23 +172,7 @@ public class GamePanel extends JPanel implements Runnable {
             // aggiunge le entità alla lista
             entityList.add(player);
 
-            for (int i = 0; i < npc.length; i++) {
-                if (npc[i] != null) {
-                    entityList.add(npc[i]);
-                }
-            }
-
-            for (int i = 0; i < obj.length; i++) {
-                if (obj[i] != null) {
-                    entityList.add(obj[i]);
-                }
-            }
-
-            for (int i = 0; i < monster.length; i++) {
-                if (monster[i] != null) {
-                    entityList.add(monster[i]);
-                }
-            }
+            entityManager.appendEntitiesTo(entityList);
 
             // SORT
             Collections.sort(entityList, new Comparator<Entity>() {
@@ -237,7 +197,7 @@ public class GamePanel extends JPanel implements Runnable {
         }
 
         // Debug
-        if (keyH.checkDrawTime == true) {
+        if (keyHandler.checkDrawTime == true) {
             long drawEnd = System.nanoTime();
             long passed = drawEnd - drawStart;
             g2.setColor(Color.white);

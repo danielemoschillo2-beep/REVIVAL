@@ -20,7 +20,7 @@ public class Main {
         window.setVisible(true);
 
         gamePanel.setupGame();
-        gamePanel.StartGameThread();
+        gamePanel.startGameThread();
 
     }
 

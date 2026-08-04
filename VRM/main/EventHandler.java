@@ -1,5 +1,7 @@
 package VRM.main;
 
+import VRM.entity.Direction;
+
 public class EventHandler {
 
     GamePanel gp;
@@ -46,21 +48,31 @@ public class EventHandler {
 
         if (canTouchEvent == true) {
 
-            if (hit(27, 16, "Destra") == true) {
+            if (hit(27, 16, Direction.RIGHT) == true) {
                 // accade evento
                 damagePit(27, 16, gp.dialogueState);
             }
 
-            if (hit(23, 12, "Su") == true) {
+            if (hit(23, 12, Direction.UP) == true) {
                 healingPool(23, 12, gp.dialogueState);
             }
-            if (hit(23, 19, "any") == true) {
+            if (hitAnyDirection(23, 19) == true) {
                 damagePit(23, 19, gp.dialogueState);
             }
         }
     }
 
-    public boolean hit(int col, int row, String reqDirection) {
+    public boolean hit(int col, int row, Direction requiredDirection) {
+
+        return hit(col, row, requiredDirection, false);
+    }
+
+    public boolean hitAnyDirection(int col, int row) {
+
+        return hit(col, row, null, true);
+    }
+
+    private boolean hit(int col, int row, Direction requiredDirection, boolean anyDirection) {
 
         boolean hit = false;
 
@@ -70,7 +82,7 @@ public class EventHandler {
         eventRect[col][row].y = row * gp.tileSize + eventRect[col][row].y;
 
         if (gp.player.solidArea.intersects(eventRect[col][row]) && eventRect[col][row].eventDone == false) {
-            if (gp.player.direzione.contentEquals(reqDirection) || reqDirection.contentEquals("any")) {
+            if (anyDirection || gp.player.direction == requiredDirection) {
                 hit = true;
 
                 previousEventX = gp.player.worldX;
@@ -97,13 +109,13 @@ public class EventHandler {
     }
 
     public void healingPool(int col, int row, int gameState) {
-        if (gp.keyH.enterPressed == true) {
+        if (gp.keyHandler.enterPressed == true) {
             gp.gameState = gameState;
             gp.player.attackCanceled = true;
             gp.playSE(2);
             gp.ui.currentDialogue = "Hai bevuto.\n GOAT";
             gp.player.life = gp.player.maxLife;
-            gp.aSetter.setMonster();
+            gp.aSetter.setMonsters();
         }
     }
 

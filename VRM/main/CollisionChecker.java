@@ -1,5 +1,7 @@
 package VRM.main;
 
+import java.util.List;
+
 import VRM.entity.Entity;
 
 public class CollisionChecker {
@@ -24,30 +26,30 @@ public class CollisionChecker {
         int entityTopRow = entityTopWorldY / gp.tileSize;
         int entityBottomRow = entityBottomWorldY / gp.tileSize;
 
-        switch (entity.direzione) {
+        switch (entity.direction) {
 
-            case "Su":
+            case UP:
                 entityTopRow = (entityTopWorldY - entity.speed) / gp.tileSize;
                 if (gp.tileM.isCollisionTile(entityLeftCol, entityTopRow)
                         || gp.tileM.isCollisionTile(entityRightCol, entityTopRow)) {
                     entity.collisionOn = true;
                 }
                 break;
-            case "Giu":
+            case DOWN:
                 entityBottomRow = (entityBottomWorldY + entity.speed) / gp.tileSize;
                 if (gp.tileM.isCollisionTile(entityLeftCol, entityBottomRow)
                         || gp.tileM.isCollisionTile(entityRightCol, entityBottomRow)) {
                     entity.collisionOn = true;
                 }
                 break;
-            case "Destra":
+            case RIGHT:
                 entityRightCol = (entityRightWorldX + entity.speed) / gp.tileSize;
                 if (gp.tileM.isCollisionTile(entityRightCol, entityTopRow)
                         || gp.tileM.isCollisionTile(entityRightCol, entityBottomRow)) {
                     entity.collisionOn = true;
                 }
                 break;
-            case "Sinistra":
+            case LEFT:
                 entityLeftCol = (entityLeftWorldX - entity.speed) / gp.tileSize;
                 if (gp.tileM.isCollisionTile(entityLeftCol, entityTopRow)
                         || gp.tileM.isCollisionTile(entityLeftCol, entityBottomRow)) {
@@ -59,104 +61,99 @@ public class CollisionChecker {
 
     }
 
-    public int checkObject(Entity entity, boolean player) {
+    public Entity checkObject(Entity entity, boolean player) {
 
-        int index = 999;
+        Entity collidedObject = null;
 
-        for (int i = 0; i < gp.obj.length; i++) {
+        for (Entity object : gp.entityManager.getObjects()) {
 
-            if (gp.obj[i] != null) {
+            // prendiamo l'entità che c'è nell'area solida
+            entity.solidArea.x = entity.worldX + entity.solidArea.x;
+            entity.solidArea.y = entity.worldY + entity.solidArea.y;
 
-                // prensiamo l'entità che c'è nell'area solid
-                entity.solidArea.x = entity.worldX + entity.solidArea.x;
-                entity.solidArea.y = entity.worldY + entity.solidArea.y;
+            // prendiamo la posizione dell'oggetto
+            object.solidArea.x = object.worldX + object.solidArea.x;
+            object.solidArea.y = object.worldY + object.solidArea.y;
 
-                // prendimao la posizione dell'obj
-                gp.obj[i].solidArea.x = gp.obj[i].worldX + gp.obj[i].solidArea.x;
-                gp.obj[i].solidArea.y = gp.obj[i].worldY + gp.obj[i].solidArea.y;
+            switch (entity.direction) {
+                case UP:
+                    entity.solidArea.y -= entity.speed;
+                    break;
+                case DOWN:
+                    entity.solidArea.y += entity.speed;
+                    break;
+                case LEFT:
+                    entity.solidArea.x -= entity.speed;
+                    break;
+                case RIGHT:
+                    entity.solidArea.x += entity.speed;
+                    break;
+            }
 
-                switch (entity.direzione) {
-                    case "Su":
-                        entity.solidArea.y -= entity.speed;
-                        break;
-                    case "Giu":
-                        entity.solidArea.y += entity.speed;
-                        break;
-                    case "Sinistra":
-                        entity.solidArea.x -= entity.speed;
-                        break;
-                    case "Destra":
-                        entity.solidArea.x += entity.speed;
-                        break;
+            if (entity.solidArea.intersects(object.solidArea)) {
+                if (object.collision) {
+                    entity.collisionOn = true;
                 }
-
-                if (entity.solidArea.intersects(gp.obj[i].solidArea)) {
-                    if (gp.obj[i].collision == true) {
-                        entity.collisionOn = true;
-                    }
-                    if (player == true) {
-                        index = i;
-                    }
-                }
-
-                if (gp.obj[i] != null) {
-                    entity.solidArea.x = entity.solidAreaDefaultX;
-                    entity.solidArea.y = entity.solidAreaDefaultY;
-                    gp.obj[i].solidArea.x = gp.obj[i].solidAreaDefaultX;
-                    gp.obj[i].solidArea.y = gp.obj[i].solidAreaDefaultY;
+                if (player) {
+                    collidedObject = object;
                 }
             }
+
+            entity.solidArea.x = entity.solidAreaDefaultX;
+            entity.solidArea.y = entity.solidAreaDefaultY;
+            object.solidArea.x = object.solidAreaDefaultX;
+            object.solidArea.y = object.solidAreaDefaultY;
         }
-        return index;
+
+        return collidedObject;
     }
 
-    // NPC e mostri
-    public int checkEntity(Entity entity, Entity[] target) {
+    /**
+     * Controlla la collisione con una lista dinamica e restituisce direttamente
+     * l'entità incontrata. Se non avviene alcuna collisione restituisce null.
+     */
+    public Entity checkEntity(Entity entity, List<Entity> targets) {
 
-        int index = 999;
+        Entity collidedEntity = null;
 
-        for (int i = 0; i < target.length; i++) {
-
-            if (target[i] != null) {
-
-                // prensiamo l'entità che c'è nell'area solid
-                entity.solidArea.x = entity.worldX + entity.solidArea.x;
-                entity.solidArea.y = entity.worldY + entity.solidArea.y;
-
-                // prendimao la posizione dell'obj
-                target[i].solidArea.x = target[i].worldX + target[i].solidArea.x;
-                target[i].solidArea.y = target[i].worldY + target[i].solidArea.y;
-
-                switch (entity.direzione) {
-                    case "Su":
-                        entity.solidArea.y -= entity.speed;
-                        break;
-                    case "Giu":
-                        entity.solidArea.y += entity.speed;
-                        break;
-                    case "Sinistra":
-                        entity.solidArea.x -= entity.speed;
-                        break;
-                    case "Destra":
-                        entity.solidArea.x += entity.speed;
-                        break;
-                }
-                if (entity.solidArea.intersects(target[i].solidArea)) {
-                    if (target[i] != entity) {
-                        entity.collisionOn = true;
-                        index = i;
-                    }
-                }
-
-                entity.solidArea.x = entity.solidAreaDefaultX;
-                entity.solidArea.y = entity.solidAreaDefaultY;
-                target[i].solidArea.x = target[i].solidAreaDefaultX;
-                target[i].solidArea.y = target[i].solidAreaDefaultY;
+        for (Entity target : targets) {
+            if (target == null) {
+                continue;
             }
 
-        }
-        return index;
+            entity.solidArea.x = entity.worldX + entity.solidArea.x;
+            entity.solidArea.y = entity.worldY + entity.solidArea.y;
 
+            target.solidArea.x = target.worldX + target.solidArea.x;
+            target.solidArea.y = target.worldY + target.solidArea.y;
+
+            switch (entity.direction) {
+                case UP:
+                    entity.solidArea.y -= entity.speed;
+                    break;
+                case DOWN:
+                    entity.solidArea.y += entity.speed;
+                    break;
+                case LEFT:
+                    entity.solidArea.x -= entity.speed;
+                    break;
+                case RIGHT:
+                    entity.solidArea.x += entity.speed;
+                    break;
+            }
+
+            if (target != entity && entity.solidArea.intersects(target.solidArea)) {
+                entity.collisionOn = true;
+                collidedEntity = target;
+            }
+
+            entity.solidArea.x = entity.solidAreaDefaultX;
+            entity.solidArea.y = entity.solidAreaDefaultY;
+            target.solidArea.x = target.solidAreaDefaultX;
+            target.solidArea.y = target.solidAreaDefaultY;
+        }
+
+        return collidedEntity;
     }
 
     public boolean checkPlayer(Entity entity) {
@@ -170,17 +167,17 @@ public class CollisionChecker {
         gp.player.solidArea.x = gp.player.worldX + gp.player.solidArea.x;
         gp.player.solidArea.y = gp.player.worldY + gp.player.solidArea.y;
 
-        switch (entity.direzione) {
-            case "Su":
+        switch (entity.direction) {
+            case UP:
                 entity.solidArea.y -= entity.speed;
                 break;
-            case "Giu":
+            case DOWN:
                 entity.solidArea.y += entity.speed;
                 break;
-            case "Sinistra":
+            case LEFT:
                 entity.solidArea.x -= entity.speed;
                 break;
-            case "Destra":
+            case RIGHT:
                 entity.solidArea.x += entity.speed;
                 break;
         }

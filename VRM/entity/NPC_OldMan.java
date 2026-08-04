@@ -9,7 +9,8 @@ public class NPC_OldMan extends Entity {
     public NPC_OldMan(GamePanel gp) {
         super(gp);
 
-        direzione = "Giu";
+        type = EntityType.NPC;
+        direction = Direction.DOWN;
         speed = 1;
 
         getImage();
@@ -48,16 +49,16 @@ public class NPC_OldMan extends Entity {
             int i = random.nextInt(100) + 1; // da 1 a 100
 
             if (i <= 25) {
-                direzione = "Su";
+                direction = Direction.UP;
             }
             if (i > 25 && i <= 50) {
-                direzione = "Giu";
+                direction = Direction.DOWN;
             }
             if (i > 50 && i <= 75) {
-                direzione = "Sinistra";
+                direction = Direction.LEFT;
             }
             if (i > 75) {
-                direzione = "Destra";
+                direction = Direction.RIGHT;
             }
 
             actionLockCounter = 0;

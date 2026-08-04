@@ -2,7 +2,9 @@ package VRM.monster;
 
 import java.util.Random;
 
+import VRM.entity.Direction;
 import VRM.entity.Entity;
+import VRM.entity.EntityType;
 import VRM.main.GamePanel;
 
 public class MON_GreenSlime extends Entity {
@@ -10,7 +12,7 @@ public class MON_GreenSlime extends Entity {
     public MON_GreenSlime(GamePanel gp) {
         super(gp);
 
-        type = 2;
+        type = EntityType.MONSTER;
         name = "Green Slime";
         speed = 1;
         maxLife = 4;
@@ -53,16 +55,16 @@ public class MON_GreenSlime extends Entity {
             int i = random.nextInt(100) + 1; // da 1 a 100
 
             if (i <= 25) {
-                direzione = "Su";
+                direction = Direction.UP;
             }
             if (i > 25 && i <= 50) {
-                direzione = "Giu";
+                direction = Direction.DOWN;
             }
             if (i > 50 && i <= 75) {
-                direzione = "Sinistra";
+                direction = Direction.LEFT;
             }
             if (i > 75) {
-                direzione = "Destra";
+                direction = Direction.RIGHT;
             }
 
             actionLockCounter = 0;
@@ -73,7 +75,7 @@ public class MON_GreenSlime extends Entity {
     public void damageReaction() {
 
         actionLockCounter = 0;
-        direzione = gp.player.direzione;
+        direction = gp.player.direction;
     }
 
 }

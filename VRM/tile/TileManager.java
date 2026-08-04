@@ -6,10 +6,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 
-import javax.imageio.ImageIO;
-
 import VRM.main.GamePanel;
-import VRM.main.UtilityTool;
 
 public class TileManager {
 
@@ -78,18 +75,12 @@ public class TileManager {
 
     public void setup(int index, String imageName, boolean collision) {
 
-        UtilityTool uTool = new UtilityTool();
-
-        try {
-
-            tile[index] = new Tile();
-            tile[index].image = ImageIO.read(getClass().getResourceAsStream("/VRM/res/texture/" + imageName + ".png"));
-            tile[index].image = uTool.scaleImage(tile[index].image, gp.tileSize, gp.tileSize);
-            tile[index].collision = collision;
-
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
+        tile[index] = new Tile();
+        tile[index].image = gp.resourceLoader.loadImage(
+                "/VRM/res/texture/" + imageName + ".png",
+                gp.tileSize,
+                gp.tileSize);
+        tile[index].collision = collision;
     }
 
     public void loadMap(String filePath) {

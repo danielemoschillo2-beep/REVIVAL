@@ -2,7 +2,6 @@ package VRM.main;
 
 import VRM.entity.NPC_OldMan;
 import VRM.monster.MON_GreenSlime;
-import VRM.oggetti.OBJ_Door;
 
 public class AssetSetter {
 
@@ -12,40 +11,39 @@ public class AssetSetter {
         this.gp = gp;
     }
 
-    public void setObject() {
+    public void setObjects() {
+
+        gp.entityManager.clearObjects();
+    }
+
+    public void setNpcs() {
+
+        gp.entityManager.clearNpcs();
+
+        NPC_OldMan oldMan = new NPC_OldMan(gp);
+        oldMan.worldX = gp.tileSize * 21;
+        oldMan.worldY = gp.tileSize * 21;
+        gp.entityManager.addNpc(oldMan);
 
     }
 
-    public void setNPC() {
-        gp.npc[0] = new NPC_OldMan(gp);
-        gp.npc[0].worldX = gp.tileSize * 21;
-        gp.npc[0].worldY = gp.tileSize * 21;
+    public void setMonsters() {
 
+        gp.entityManager.clearMonsters();
+
+        addGreenSlime(21, 38);
+        addGreenSlime(23, 42);
+        addGreenSlime(24, 37);
+        addGreenSlime(34, 42);
+        addGreenSlime(38, 42);
     }
 
-    public void setMonster() {
+    private void addGreenSlime(int tileX, int tileY) {
 
-        int i = 0;
-        gp.monster[i] = new MON_GreenSlime(gp);
-        gp.monster[i].worldX = gp.tileSize * 21;
-        gp.monster[i].worldY = gp.tileSize * 38;
-        i++;
-        gp.monster[i] = new MON_GreenSlime(gp);
-        gp.monster[i].worldX = gp.tileSize * 23;
-        gp.monster[i].worldY = gp.tileSize * 42;
-        i++;
-        gp.monster[i] = new MON_GreenSlime(gp);
-        gp.monster[i].worldX = gp.tileSize * 24;
-        gp.monster[i].worldY = gp.tileSize * 37;
-        i++;
-        gp.monster[i] = new MON_GreenSlime(gp);
-        gp.monster[i].worldX = gp.tileSize * 34;
-        gp.monster[i].worldY = gp.tileSize * 42;
-        i++;
-        gp.monster[i] = new MON_GreenSlime(gp);
-        gp.monster[i].worldX = gp.tileSize * 38;
-        gp.monster[i].worldY = gp.tileSize * 42;
-        i++;
+        MON_GreenSlime slime = new MON_GreenSlime(gp);
+        slime.worldX = gp.tileSize * tileX;
+        slime.worldY = gp.tileSize * tileY;
+        gp.entityManager.addMonster(slime);
     }
 
 }

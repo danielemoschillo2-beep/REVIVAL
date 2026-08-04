@@ -3,15 +3,15 @@ package VRM.main;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
 
-public class ControlloTastiera implements KeyListener {
+public class KeyHandler implements KeyListener {
 
     GamePanel gp;
-    public boolean movimentoSu, movimentoGiu, movimentoDestra, movimentoSinistra;
+    public boolean moveUp, moveDown, moveRight, moveLeft;
     public boolean enterPressed;
     // Debug
     public boolean checkDrawTime = false;
 
-    public ControlloTastiera(GamePanel gamePanel) {
+    public KeyHandler(GamePanel gamePanel) {
         this.gp = gamePanel;
     }
 
@@ -80,19 +80,19 @@ public class ControlloTastiera implements KeyListener {
 
         if (code == KeyEvent.VK_W) {
 
-            movimentoSu = true;
+            moveUp = true;
         }
         if (code == KeyEvent.VK_S) {
 
-            movimentoGiu = true;
+            moveDown = true;
         }
         if (code == KeyEvent.VK_A) {
 
-            movimentoSinistra = true;
+            moveLeft = true;
         }
         if (code == KeyEvent.VK_D) {
 
-            movimentoDestra = true;
+            moveRight = true;
         }
         if (code == KeyEvent.VK_C) {
 
@@ -179,19 +179,19 @@ public class ControlloTastiera implements KeyListener {
 
         if (code == KeyEvent.VK_W) {
 
-            movimentoSu = false;
+            moveUp = false;
         }
         if (code == KeyEvent.VK_S) {
 
-            movimentoGiu = false;
+            moveDown = false;
         }
         if (code == KeyEvent.VK_A) {
 
-            movimentoSinistra = false;
+            moveLeft = false;
         }
         if (code == KeyEvent.VK_D) {
 
-            movimentoDestra = false;
+            moveRight = false;
         }
         if (code == KeyEvent.VK_ENTER) {
 

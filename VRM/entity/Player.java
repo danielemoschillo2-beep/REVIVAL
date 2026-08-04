@@ -8,15 +8,15 @@ import java.awt.image.BufferedImage;
 //import java.io.File;
 import java.util.ArrayList;
 
-import VRM.main.ControlloTastiera;
 import VRM.main.GamePanel;
+import VRM.main.KeyHandler;
 import VRM.oggetti.OBJ_Key;
 import VRM.oggetti.OBJ_Shield_Wood;
 import VRM.oggetti.OBJ_Sword_Normal;
 
 public class Player extends Entity {
 
-    ControlloTastiera keyH;
+    KeyHandler keyHandler;
 
     public final int screenX;
     public final int screenY;
@@ -25,10 +25,11 @@ public class Player extends Entity {
     public ArrayList<Entity> inventory = new ArrayList<>();
     public final int maxInventorySize = 20;
 
-    public Player(GamePanel gp, ControlloTastiera keyH) {
+    public Player(GamePanel gp, KeyHandler keyHandler) {
 
         super(gp);
-        this.keyH = keyH;
+        this.keyHandler = keyHandler;
+        type = EntityType.PLAYER;
 
         screenX = gp.screenWidth / 2 - (gp.tileSize / 2);
         screenY = gp.screenHeight / 2 - (gp.tileSize / 2);
@@ -55,7 +56,7 @@ public class Player extends Entity {
         worldX = gp.tileSize * 23;
         worldY = gp.tileSize * 21;
         speed = 4;
-        direzione = "Giu";
+        direction = Direction.DOWN;
 
         // Stato del player
         maxLife = 6;
@@ -123,20 +124,20 @@ public class Player extends Entity {
 
         }
 
-        if (keyH.movimentoSu == true || keyH.movimentoDestra == true ||
-                keyH.movimentoGiu == true || keyH.movimentoSinistra == true || keyH.enterPressed == true) {
+        if (keyHandler.moveUp == true || keyHandler.moveRight == true ||
+                keyHandler.moveDown == true || keyHandler.moveLeft == true || keyHandler.enterPressed == true) {
 
-            if (keyH.movimentoSu == true) {
-                direzione = "Su";
+            if (keyHandler.moveUp == true) {
+                direction = Direction.UP;
 
-            } else if (keyH.movimentoGiu == true) {
-                direzione = "Giu";
+            } else if (keyHandler.moveDown == true) {
+                direction = Direction.DOWN;
 
-            } else if (keyH.movimentoDestra == true) {
-                direzione = "Destra";
+            } else if (keyHandler.moveRight == true) {
+                direction = Direction.RIGHT;
 
-            } else if (keyH.movimentoSinistra == true) {
-                direzione = "Sinistra";
+            } else if (keyHandler.moveLeft == true) {
+                direction = Direction.LEFT;
 
             }
             // vede se sbatte contro qualcosa
@@ -144,46 +145,46 @@ public class Player extends Entity {
             gp.cChecker.checkTile(this);
 
             // vede se sbattimo contro oggetti
-            int objIndex = gp.cChecker.checkObject(this, true);
-            pickUpObject(objIndex);
+            Entity object = gp.cChecker.checkObject(this, true);
+            pickUpObject(object);
 
             // NPC collision
-            int npcIndex = gp.cChecker.checkEntity(this, gp.npc);
-            interactNPC(npcIndex);
+            Entity npc = gp.cChecker.checkEntity(this, gp.entityManager.getNpcs());
+            interactNPC(npc);
 
             // collisione con mostri
-            int monsterIndex = gp.cChecker.checkEntity(this, gp.monster);
-            contactMonster(monsterIndex);
+            Entity monster = gp.cChecker.checkEntity(this, gp.entityManager.getMonsters());
+            contactMonster(monster);
             // CHECK EVENTI
             gp.eHandler.checkEvent();
 
             // se la collsione è false il giocatore non deve potersi muovere
-            if (collisionOn == false && keyH.enterPressed == false) {
-                switch (direzione) {
-                    case "Su":
+            if (collisionOn == false && keyHandler.enterPressed == false) {
+                switch (direction) {
+                    case UP:
                         worldY -= speed;
                         break;
-                    case "Giu":
+                    case DOWN:
                         worldY += speed;
                         break;
-                    case "Destra":
+                    case RIGHT:
                         worldX += speed;
                         break;
-                    case "Sinistra":
+                    case LEFT:
                         worldX -= speed;
                         break;
                 }
 
             }
 
-            if (keyH.enterPressed == true && attackCanceled == false) {
+            if (keyHandler.enterPressed == true && attackCanceled == false) {
                 gp.playSE(7);
                 attacking = true;
                 spriteCounter = 0;
             }
 
             attackCanceled = false;
-            gp.keyH.enterPressed = false;
+            gp.keyHandler.enterPressed = false;
 
             spriteCounter++;
             if (spriteCounter > 13) { // fa cambiare l'immagine
@@ -230,17 +231,17 @@ public class Player extends Entity {
             int solidAreaWidth = solidArea.width;
             int solidAreaHeight = solidArea.height;
 
-            switch (direzione) {
-                case "Su":
+            switch (direction) {
+                case UP:
                     worldY -= attackArea.height;
                     break;
-                case "Giu":
+                case DOWN:
                     worldY += attackArea.height;
                     break;
-                case "Sinistra":
+                case LEFT:
                     worldX -= attackArea.width;
                     break;
-                case "Destra":
+                case RIGHT:
                     worldX += attackArea.width;
                     break;
             }
@@ -248,8 +249,8 @@ public class Player extends Entity {
             solidArea.width = attackArea.width;
             solidArea.height = attackArea.height;
             // check della collisione dell'attacco
-            int monsterIndex = gp.cChecker.checkEntity(this, gp.monster);
-            damageMonster(monsterIndex);
+            Entity monster = gp.cChecker.checkEntity(this, gp.entityManager.getMonsters());
+            damageMonster(monster);
 
             worldX = currentWorldX;
             worldY = currentWorldY;
@@ -264,32 +265,32 @@ public class Player extends Entity {
         }
     }
 
-    public void pickUpObject(int i) {
-        if (i != 999) {
+    public void pickUpObject(Entity object) {
+        if (object != null) {
 
         }
     }
 
-    public void interactNPC(int i) {
+    public void interactNPC(Entity npc) {
 
-        if (gp.keyH.enterPressed == true) {
+        if (gp.keyHandler.enterPressed == true) {
 
-            if (i != 999) {
+            if (npc != null) {
                 attackCanceled = true;
                 gp.gameState = gp.dialogueState;
-                gp.npc[i].speak();
+                npc.speak();
 
             }
         }
     }
 
-    public void contactMonster(int i) {
+    public void contactMonster(Entity monster) {
 
-        if (i != 999) {
+        if (monster != null) {
 
             if (invincible == false) {
                 gp.playSE(5);
-                int damage = gp.monster[i].attack - defense;
+                int damage = monster.attack - defense;
                 if (damage < 0) {
                     damage = 0;
                 }
@@ -299,27 +300,27 @@ public class Player extends Entity {
         }
     }
 
-    public void damageMonster(int i) {
+    public void damageMonster(Entity monster) {
 
-        if (i != 999) {
+        if (monster != null) {
 
-            if (gp.monster[i].invincible == false) {
+            if (monster.invincible == false) {
 
                 gp.playSE(6);
 
-                int damage = attack - gp.monster[i].defense;
+                int damage = attack - monster.defense;
                 if (damage < 0) {
                     damage = 0;
                 }
-                gp.monster[i].life -= damage;
+                monster.life -= damage;
                 gp.ui.addMessage(damage + " di danno!");
-                gp.monster[i].invincible = true;
-                gp.monster[i].damageReaction();
+                monster.invincible = true;
+                monster.damageReaction();
 
-                if (gp.monster[i].life <= 0) {
-                    gp.monster[i].dying = true;
-                    gp.ui.addMessage("Kill the " + gp.monster[i].name + "!");
-                    exp += gp.monster[i].exp;
+                if (monster.life <= 0) {
+                    monster.dying = true;
+                    gp.ui.addMessage("Kill the " + monster.name + "!");
+                    exp += monster.exp;
                     checkLevelUp();
                 }
             }
@@ -357,8 +358,8 @@ public class Player extends Entity {
         int tempScreenX = screenX;
         int tempScreenY = screenY;
 
-        switch (direzione) {
-            case "Su":
+        switch (direction) {
+            case UP:
                 if (attacking == false) {
                     if (spriteNum == 1) {
                         image = up1;
@@ -377,7 +378,7 @@ public class Player extends Entity {
                     }
                 }
                 break;
-            case "Giu":
+            case DOWN:
                 if (attacking == false) {
                     if (spriteNum == 1) {
                         image = down1;
@@ -395,7 +396,7 @@ public class Player extends Entity {
                     }
                 }
                 break;
-            case "Destra":
+            case RIGHT:
                 if (attacking == false) {
                     if (spriteNum == 1) {
                         image = right1;
@@ -413,7 +414,7 @@ public class Player extends Entity {
                     }
                 }
                 break;
-            case "Sinistra":
+            case LEFT:
                 if (attacking == false) {
                     if (spriteNum == 1) {
                         image = left1;
