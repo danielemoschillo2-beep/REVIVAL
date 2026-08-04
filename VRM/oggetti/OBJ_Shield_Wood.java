@@ -11,6 +11,7 @@ public class OBJ_Shield_Wood extends Entity {
         name = "Wood Shield";
         down1 = setup("/VRM/res/oggetti/shield_wood", gp.tileSize, gp.tileSize);
         defenseValue = 1;
+        description = "[" + name + "]\nUsato solo dai gay";
 
     }
 

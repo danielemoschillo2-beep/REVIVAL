@@ -1,9 +1,11 @@
 package VRM.main;
 
+import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
+import java.util.ArrayList;
 
 import VRM.entity.Entity;
 import VRM.oggetti.OBJ_Heart;
@@ -16,11 +18,13 @@ public class UI {
     Font arial_30;
     BufferedImage heart_full, heart_half, heart_blank;
     public boolean messageOn = false;
-    public String message = "";
-    int messageCounter = 0;
+    ArrayList<String> message = new ArrayList<>();
+    ArrayList<Integer> messageCounter = new ArrayList<>();
     public boolean gameFinished = false;
     public String currentDialogue = "";
     public int commandNum = 0;
+    public int slotCol = 0;
+    public int slotRow = 0;
 
     public UI(GamePanel gp) {
         this.gp = gp;
@@ -36,10 +40,11 @@ public class UI {
         heart_blank = heart.image3;
     }
 
-    public void showMessage(String text) {
+    public void addMessage(String text) {
 
-        message = text;
-        messageOn = true;
+        message.add(text);
+        messageCounter.add(0);
+
     }
 
     public void draw(Graphics2D g2) {
@@ -57,9 +62,10 @@ public class UI {
             drawTitleScreen();
 
         }
-        // in game
+        // Play State
         if (gp.gameState == gp.playState) {
             drawPlayerLife();
+            drawMessage();
         }
         // Pausa
         if (gp.gameState == gp.pauseState) {
@@ -74,6 +80,7 @@ public class UI {
         // STAZ
         if (gp.gameState == gp.characterState) {
             drawCharacterScreen();
+            drawInventory();
         }
     }
 
@@ -108,6 +115,33 @@ public class UI {
             x += gp.tileSize;
 
         }
+    }
+
+    public void drawMessage() {
+
+        int messageX = gp.tileSize;
+        int messageY = gp.tileSize * 4;
+        g2.setFont(g2.getFont().deriveFont(Font.BOLD, 32F));
+
+        for (int i = 0; i < message.size(); i++) {
+
+            if (message.get(i) != null) {
+
+                g2.setColor(Color.white);
+                g2.drawString(message.get(i), messageX, messageY);
+
+                int counter = messageCounter.get(i) + 1;
+                messageCounter.set(i, counter); // set il contattore a seconda dell'array
+                messageY += 50;
+
+                if (messageCounter.get(i) > 180) {
+                    message.remove(i);
+                    messageCounter.remove(i);
+                }
+            }
+
+        }
+
     }
 
     public void drawTitleScreen() {
@@ -294,6 +328,133 @@ public class UI {
                 tailX - gp.tileSize,
                 textY - gp.tileSize + 10,
                 null);
+
+    }
+
+    public void drawInventory() {
+
+        // Quadretto
+        int frameX = gp.tileSize * 9;
+        int frameY = gp.tileSize;
+        int frameHeight = gp.tileSize * 5;
+        int frameWidth = gp.tileSize * 6;
+        drawSubWindow(frameX, frameY, frameWidth, frameHeight);
+
+        // slot
+        final int slotXstart = frameX + 20;
+        final int slotYstart = frameY + 20;
+        int slotX = slotXstart;
+        int slotY = slotYstart;
+        int slotSize = gp.tileSize + 3;
+
+        // Items
+        for (int i = 0; i < gp.player.inventory.size(); i++) {
+
+            g2.drawImage(gp.player.inventory.get(i).down1, slotX, slotY, null);
+
+            slotX += gp.tileSize;
+
+            if (i == 4 || i == 9 || i == 14) {
+                slotX = slotXstart;
+                slotY += slotSize;
+            }
+
+        }
+
+        // cursore
+        int cursorX = slotXstart + (slotSize * slotCol);
+        int cursorY = slotYstart + (slotSize * slotRow);
+        int cursorWidth = gp.tileSize;
+        int cursorHeight = gp.tileSize;
+        // Disegna cursore
+        g2.setColor(Color.white);
+        g2.setStroke(new BasicStroke(2));
+        g2.drawRoundRect(cursorX, cursorY, cursorWidth, cursorHeight, 10, 10);
+
+        // descrizione
+        int dFrameX = frameX;
+        int dFrameY = frameY + frameHeight;
+        int dFrameWidth = frameWidth;
+        int dFrameHeight = gp.tileSize * 3;
+        drawSubWindow(dFrameX, dFrameY, dFrameWidth, dFrameHeight);
+        int itemIndex = getItemIndexOnSlot();
+
+        if (itemIndex < gp.player.inventory.size()) {
+
+            String description = gp.player.inventory.get(itemIndex).description;
+            String[] sections = description.split("\n", 2);
+            String title = sections[0];
+            String body = sections.length > 1 ? sections[1] : "";
+
+            final int padding = 20;
+            final int maxTextWidth = dFrameWidth - padding * 2;
+
+            // Titolo centrato
+            g2.setFont(g2.getFont().deriveFont(Font.BOLD, 22F));
+            java.awt.FontMetrics titleMetrics = g2.getFontMetrics();
+            int titleX = dFrameX + (dFrameWidth - titleMetrics.stringWidth(title)) / 2;
+            int textY = dFrameY + padding + titleMetrics.getAscent();
+            g2.drawString(title, titleX, textY);
+
+            // Descrizione a sinistra, con ritorno a capo automatico
+            float bodyFontSize = 20F;
+            java.awt.FontMetrics bodyMetrics;
+            ArrayList<String> wrappedLines;
+            int availableBodyHeight = dFrameHeight - padding * 2 - titleMetrics.getHeight();
+
+            do {
+                g2.setFont(g2.getFont().deriveFont(Font.PLAIN, bodyFontSize));
+                bodyMetrics = g2.getFontMetrics();
+                wrappedLines = wrapText(body, bodyMetrics, maxTextWidth);
+
+                if (wrappedLines.size() * bodyMetrics.getHeight() <= availableBodyHeight
+                        || bodyFontSize <= 14F) {
+                    break;
+                }
+                bodyFontSize--;
+            } while (true);
+
+            textY += titleMetrics.getDescent() + bodyMetrics.getHeight();
+            for (String line : wrappedLines) {
+                g2.drawString(line, dFrameX + padding, textY);
+                textY += bodyMetrics.getHeight();
+            }
+        }
+    }
+
+    private ArrayList<String> wrapText(String text, java.awt.FontMetrics metrics, int maxWidth) {
+
+        ArrayList<String> lines = new ArrayList<>();
+        StringBuilder currentLine = new StringBuilder();
+
+        for (String word : text.trim().split("\\s+")) {
+            String candidate = currentLine.length() == 0
+                    ? word
+                    : currentLine + " " + word;
+
+            if (metrics.stringWidth(candidate) <= maxWidth) {
+                currentLine.setLength(0);
+                currentLine.append(candidate);
+            } else {
+                if (currentLine.length() > 0) {
+                    lines.add(currentLine.toString());
+                }
+                currentLine.setLength(0);
+                currentLine.append(word);
+            }
+        }
+
+        if (currentLine.length() > 0) {
+            lines.add(currentLine.toString());
+        }
+
+        return lines;
+    }
+
+    public int getItemIndexOnSlot() {
+
+        int itemIndex = slotCol + (slotRow * 5);
+        return itemIndex;
 
     }
 

@@ -6,9 +6,11 @@ import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 //import java.io.File;
+import java.util.ArrayList;
 
 import VRM.main.ControlloTastiera;
 import VRM.main.GamePanel;
+import VRM.oggetti.OBJ_Key;
 import VRM.oggetti.OBJ_Shield_Wood;
 import VRM.oggetti.OBJ_Sword_Normal;
 
@@ -20,6 +22,8 @@ public class Player extends Entity {
     public final int screenY;
     int standCounter = 0;
     public boolean attackCanceled = false;
+    public ArrayList<Entity> inventory = new ArrayList<>();
+    public final int maxInventorySize = 20;
 
     public Player(GamePanel gp, ControlloTastiera keyH) {
 
@@ -43,6 +47,7 @@ public class Player extends Entity {
         setDefaultValues();
         getPlayerImage();
         getPlayerAttackImage();
+        setItems();
     }
 
     public void setDefaultValues() {
@@ -65,6 +70,15 @@ public class Player extends Entity {
         currentShield = new OBJ_Shield_Wood(gp);
         attack = getAttack();
         defense = getDefence();
+    }
+
+    public void setItems() {
+
+        inventory.add(currentWeapon);
+        inventory.add(currentShield);
+        inventory.add(new OBJ_Key(gp));
+        inventory.add(new OBJ_Key(gp));
+
     }
 
     public int getAttack() {
@@ -275,7 +289,11 @@ public class Player extends Entity {
 
             if (invincible == false) {
                 gp.playSE(5);
-                life -= 1;
+                int damage = gp.monster[i].attack - defense;
+                if (damage < 0) {
+                    damage = 0;
+                }
+                life -= damage;
                 invincible = true;
             }
         }
@@ -286,17 +304,46 @@ public class Player extends Entity {
         if (i != 999) {
 
             if (gp.monster[i].invincible == false) {
+
                 gp.playSE(6);
-                gp.monster[i].life -= 1;
+
+                int damage = attack - gp.monster[i].defense;
+                if (damage < 0) {
+                    damage = 0;
+                }
+                gp.monster[i].life -= damage;
+                gp.ui.addMessage(damage + " di danno!");
                 gp.monster[i].invincible = true;
                 gp.monster[i].damageReaction();
 
                 if (gp.monster[i].life <= 0) {
                     gp.monster[i].dying = true;
+                    gp.ui.addMessage("Kill the " + gp.monster[i].name + "!");
+                    exp += gp.monster[i].exp;
+                    checkLevelUp();
                 }
             }
         }
 
+    }
+
+    public void checkLevelUp() {
+        if (exp >= nextLevelExp) {
+
+            level++;
+            nextLevelExp = nextLevelExp * 2;
+            maxLife += 2;
+            strength++;
+            dexterity++;
+            attack = getAttack();
+            defense = getDefence();
+
+            gp.playSE(8);
+            gp.gameState = gp.dialogueState;
+            gp.ui.currentDialogue = "LIVELLO " + level + " ADESSO\n"
+                    + " Ti senti decisamente più forte";
+
+        }
     }
 
     public void draw(Graphics2D g2) {

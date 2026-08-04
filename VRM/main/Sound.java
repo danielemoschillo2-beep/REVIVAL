@@ -22,6 +22,8 @@ public class Sound {
         soundURL[5] = getClass().getResource("/VRM/res/sound/hitmonster.wav");
         soundURL[6] = getClass().getResource("/VRM/res/sound/receivedamage.wav");
         soundURL[7] = getClass().getResource("/VRM/res/sound/blocked.wav");
+        soundURL[8] = getClass().getResource("/VRM/res/sound/levelup.wav");
+        soundURL[9] = getClass().getResource("/VRM/res/sound/cursor.wav");
 
     }
 

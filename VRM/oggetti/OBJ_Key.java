@@ -14,6 +14,7 @@ public class OBJ_Key extends Entity {
 
         name = "Key";
         down1 = setup("/VRM/res/oggetti/key", gp.tileSize, gp.tileSize);
+        description = "[" + name + "]\nAprira' qualcosa?";
 
     }
 
