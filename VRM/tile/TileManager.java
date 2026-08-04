@@ -94,40 +94,55 @@ public class TileManager {
 
     public void loadMap(String filePath) {
 
-        try {
-
-            InputStream is = getClass().getResourceAsStream(filePath);
-            BufferedReader br = new BufferedReader(new InputStreamReader(is));
-
-            int col = 0;
-            int row = 0;
-
-            while (col < gp.maxWorldCol && row < gp.maxWorldRow) {
-
-                String line = br.readLine();
-
-                while (col < gp.maxWorldCol) {
-
-                    String numbers[] = line.split(" ");
-
-                    int num = Integer.parseInt(numbers[col]);
-
-                    mapTileNum[col][row] = num;
-                    col++;
-                }
-                if (col == gp.maxWorldCol) {
-
-                    col = 0;
-                    row++;
-                }
-
-            }
-            br.close();
-
-        } catch (Exception e) {
-
+        InputStream input = getClass().getResourceAsStream(filePath);
+        if (input == null) {
+            throw new IllegalArgumentException("Mappa non trovata: " + filePath);
         }
 
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(input))) {
+            for (int row = 0; row < gp.maxWorldRow; row++) {
+                String line = reader.readLine();
+                if (line == null) {
+                    throw new IllegalArgumentException(
+                            "La mappa " + filePath + " termina alla riga " + row);
+                }
+
+                String[] numbers = line.trim().split("\\s+");
+                if (numbers.length != gp.maxWorldCol) {
+                    throw new IllegalArgumentException(
+                            "La riga " + row + " della mappa " + filePath
+                                    + " contiene " + numbers.length + " colonne invece di "
+                                    + gp.maxWorldCol);
+                }
+
+                for (int col = 0; col < gp.maxWorldCol; col++) {
+                    int tileNum = Integer.parseInt(numbers[col]);
+                    if (tileNum < 0 || tileNum >= tile.length || tile[tileNum] == null) {
+                        throw new IllegalArgumentException(
+                                "Tile non valido " + tileNum + " alle coordinate ("
+                                        + col + ", " + row + ")");
+                    }
+                    mapTileNum[col][row] = tileNum;
+                }
+            }
+        } catch (IOException | NumberFormatException e) {
+            throw new IllegalStateException("Impossibile caricare la mappa: " + filePath, e);
+        }
+
+    }
+
+    /**
+     * I tile esterni alla mappa sono considerati solidi, così nessuna entità può
+     * provocare un accesso fuori dai limiti della matrice.
+     */
+    public boolean isCollisionTile(int col, int row) {
+        if (col < 0 || col >= gp.maxWorldCol || row < 0 || row >= gp.maxWorldRow) {
+            return true;
+        }
+
+        int tileNum = mapTileNum[col][row];
+        return tileNum < 0 || tileNum >= tile.length || tile[tileNum] == null
+                || tile[tileNum].collision;
     }
 
     public void draw(Graphics2D g2) {

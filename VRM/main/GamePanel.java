@@ -34,6 +34,7 @@ public class GamePanel extends JPanel implements Runnable {
 
     // FPS
     int FPS = 60;
+    private int currentFps = 0;
 
     // Sistema
     TileManager tileM = new TileManager(this);
@@ -123,7 +124,7 @@ public class GamePanel extends JPanel implements Runnable {
 
             if (timer >= 1000000000) {
 
-                // System.out.println("FPS:" + drawCount);
+                currentFps = drawCount;
                 drawCount = 0;
                 timer = 0;
 
@@ -240,8 +241,10 @@ public class GamePanel extends JPanel implements Runnable {
             long drawEnd = System.nanoTime();
             long passed = drawEnd - drawStart;
             g2.setColor(Color.white);
-            g2.drawString("Draw Time: " + passed, 10, 400);
-            System.out.println("Draw Time: " + passed);
+            g2.drawString("FPS: " + currentFps, 10, 20);
+            g2.drawString("Posizione: " + player.worldX + ", " + player.worldY, 10, 40);
+            g2.drawString("Tile: " + player.worldX / tileSize + ", " + player.worldY / tileSize, 10, 60);
+            g2.drawString("Draw: " + passed / 1_000_000.0 + " ms", 10, 80);
         }
 
         g2.dispose();

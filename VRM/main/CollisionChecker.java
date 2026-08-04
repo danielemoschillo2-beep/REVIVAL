@@ -24,39 +24,33 @@ public class CollisionChecker {
         int entityTopRow = entityTopWorldY / gp.tileSize;
         int entityBottomRow = entityBottomWorldY / gp.tileSize;
 
-        int tileNum1, tileNum2;
-
         switch (entity.direzione) {
 
             case "Su":
                 entityTopRow = (entityTopWorldY - entity.speed) / gp.tileSize;
-                tileNum1 = gp.tileM.mapTileNum[entityLeftCol][entityTopRow];
-                tileNum2 = gp.tileM.mapTileNum[entityRightCol][entityTopRow];
-                if (gp.tileM.tile[tileNum1].collision == true || gp.tileM.tile[tileNum2].collision == true) {
+                if (gp.tileM.isCollisionTile(entityLeftCol, entityTopRow)
+                        || gp.tileM.isCollisionTile(entityRightCol, entityTopRow)) {
                     entity.collisionOn = true;
                 }
                 break;
             case "Giu":
                 entityBottomRow = (entityBottomWorldY + entity.speed) / gp.tileSize;
-                tileNum1 = gp.tileM.mapTileNum[entityLeftCol][entityBottomRow];
-                tileNum2 = gp.tileM.mapTileNum[entityRightCol][entityBottomRow];
-                if (gp.tileM.tile[tileNum1].collision == true || gp.tileM.tile[tileNum2].collision == true) {
+                if (gp.tileM.isCollisionTile(entityLeftCol, entityBottomRow)
+                        || gp.tileM.isCollisionTile(entityRightCol, entityBottomRow)) {
                     entity.collisionOn = true;
                 }
                 break;
             case "Destra":
-                entityRightCol = (entityRightWorldX - entity.speed) / gp.tileSize;
-                tileNum1 = gp.tileM.mapTileNum[entityRightCol][entityTopRow];
-                tileNum2 = gp.tileM.mapTileNum[entityRightCol][entityBottomRow];
-                if (gp.tileM.tile[tileNum1].collision == true || gp.tileM.tile[tileNum2].collision == true) {
+                entityRightCol = (entityRightWorldX + entity.speed) / gp.tileSize;
+                if (gp.tileM.isCollisionTile(entityRightCol, entityTopRow)
+                        || gp.tileM.isCollisionTile(entityRightCol, entityBottomRow)) {
                     entity.collisionOn = true;
                 }
                 break;
             case "Sinistra":
-                entityLeftCol = (entityLeftWorldX + entity.speed) / gp.tileSize;
-                tileNum1 = gp.tileM.mapTileNum[entityLeftCol][entityTopRow];
-                tileNum2 = gp.tileM.mapTileNum[entityLeftCol][entityBottomRow];
-                if (gp.tileM.tile[tileNum1].collision == true || gp.tileM.tile[tileNum2].collision == true) {
+                entityLeftCol = (entityLeftWorldX - entity.speed) / gp.tileSize;
+                if (gp.tileM.isCollisionTile(entityLeftCol, entityTopRow)
+                        || gp.tileM.isCollisionTile(entityLeftCol, entityBottomRow)) {
                     entity.collisionOn = true;
                 }
                 break;
