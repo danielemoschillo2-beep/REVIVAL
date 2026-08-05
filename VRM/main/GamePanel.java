@@ -2,50 +2,50 @@ package VRM.main;
 
 import java.awt.Color;
 import java.awt.Dimension;
+import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 
 import javax.swing.JPanel;
+import VRM.config.Constants;
+import VRM.config.Variable;
 import VRM.entity.Entity;
 
 import VRM.entity.Player;
-import VRM.tile.TileManager;
+import VRM.room.Room;
+import VRM.room.RoomManager;
+import VRM.room.RoomMap;
+import VRM.room.RoomRenderer;
 
 public class GamePanel extends JPanel implements Runnable {
 
-    // sreen settings
+    // Impostazioni della risoluzione logica
 
-    final int originalTileSize = 16; // 16x16 tile
-    final int scale = 3;
-
-    public final int tileSize = originalTileSize * scale; // 48x48 tile
-    public final int maxScreenCol = 16;
-    public final int maxScreenRow = 12;
-    public final int screenWidth = tileSize * maxScreenCol;
-    public final int screenHeight = tileSize * maxScreenRow;
-
-    // impostazioni world
-
-    public final int maxWorldCol = 50;
-    public final int maxWorldRow = 50;
+    public final int tileSize = Constants.TILE_SIZE;
+    public final int logicalColumns = Constants.MAX_SCREEN_COL;
+    public final int logicalRows = Constants.MAX_SCREEN_ROW;
+    public final int logicalWidth = Constants.ORIGINAL_WIDTH;
+    public final int logicalHeight = Constants.ORIGINAL_HEIGHT;
+    private final BufferedImage logicalScreen;
 
     // FPS
-    int FPS = 60;
     private int currentFps = 0;
 
     // Sistema
     public final ResourceLoader resourceLoader = new ResourceLoader();
-    TileManager tileM = new TileManager(this);
     public KeyHandler keyHandler = new KeyHandler(this);
     Sound music = new Sound();
     Sound se = new Sound();
     public CollisionChecker cChecker = new CollisionChecker(this);
-    public AssetSetter aSetter = new AssetSetter(this);
     public UI ui = new UI(this);
-    public EventHandler eHandler = new EventHandler(this);
+    private FullscreenManager fullscreenManager;
+    private final RoomRenderer roomRenderer;
+    private final RoomManager roomManager;
     Thread gameThread;
 
     // entità e oggetti
@@ -71,7 +71,10 @@ public class GamePanel extends JPanel implements Runnable {
 
     public GamePanel() {
 
-        this.setPreferredSize(new Dimension(screenWidth, screenHeight));
+        logicalScreen = new BufferedImage(logicalWidth, logicalHeight, BufferedImage.TYPE_INT_ARGB);
+        roomRenderer = new RoomRenderer(this);
+        roomManager = new RoomManager(this);
+        this.setPreferredSize(new Dimension(logicalWidth, logicalHeight));
         this.setBackground(Color.BLACK);
         this.setDoubleBuffered(true);
         this.addKeyListener(keyHandler);
@@ -81,11 +84,37 @@ public class GamePanel extends JPanel implements Runnable {
 
     public void setupGame() { // lo chiamiamo prima che il gameThred cominci
 
-        aSetter.setObjects();
-        aSetter.setNpcs();
-        aSetter.setMonsters();
+        entityManager.clearObjects();
+        entityManager.clearNpcs();
+        entityManager.clearMonsters();
         gameState = titleState;
 
+    }
+
+    public void setFullscreenManager(FullscreenManager fullscreenManager) {
+        this.fullscreenManager = fullscreenManager;
+    }
+
+    public void toggleFullscreen() {
+        if (fullscreenManager != null) {
+            fullscreenManager.toggleFullscreen();
+        }
+    }
+
+    public Room getCurrentRoom() {
+        return roomManager.getCurrentRoom();
+    }
+
+    public RoomMap getRoomMap() {
+        return roomManager.getRoomMap();
+    }
+
+    public int getRoomOffsetX() {
+        return (logicalWidth - getCurrentRoom().getGeometry().getColumns() * tileSize) / 2;
+    }
+
+    public int getRoomOffsetY() {
+        return (logicalHeight - getCurrentRoom().getGeometry().getRows() * tileSize) / 2;
     }
 
     public void startGameThread() {
@@ -97,7 +126,7 @@ public class GamePanel extends JPanel implements Runnable {
 
     public void run() {
 
-        double drawInterval = 1000000000 / FPS;
+        double drawInterval = Constants.NANOSECONDS_PER_SECOND / Variable.TARGET_FPS;
         double delta = 0;
         long lastTime = System.nanoTime();
         long currentTime;
@@ -121,7 +150,7 @@ public class GamePanel extends JPanel implements Runnable {
 
             }
 
-            if (timer >= 1000000000) {
+            if (timer >= Constants.NANOSECONDS_PER_SECOND) {
 
                 currentFps = drawCount;
                 drawCount = 0;
@@ -139,6 +168,7 @@ public class GamePanel extends JPanel implements Runnable {
 
             // giocatore
             player.update();
+            roomManager.update(player);
 
             entityManager.update();
         }
@@ -151,7 +181,38 @@ public class GamePanel extends JPanel implements Runnable {
 
     public void paintComponent(Graphics g) {
         super.paintComponent(g);
-        Graphics2D g2 = (Graphics2D) g;
+
+        Graphics2D logicalGraphics = logicalScreen.createGraphics();
+        logicalGraphics.setColor(Color.BLACK);
+        logicalGraphics.fillRect(0, 0, logicalWidth, logicalHeight);
+
+        drawLogicalScene(logicalGraphics);
+        logicalGraphics.dispose();
+
+        double widthScale = (double) getWidth() / logicalWidth;
+        double heightScale = (double) getHeight() / logicalHeight;
+        double displayScale = Math.min(widthScale, heightScale);
+
+        int displayWidth = (int) Math.round(logicalWidth * displayScale);
+        int displayHeight = (int) Math.round(logicalHeight * displayScale);
+        int displayX = (getWidth() - displayWidth) / 2;
+        int displayY = (getHeight() - displayHeight) / 2;
+
+        Graphics2D displayGraphics = (Graphics2D) g.create();
+        displayGraphics.setRenderingHint(
+                RenderingHints.KEY_INTERPOLATION,
+                RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+        displayGraphics.drawImage(
+                logicalScreen,
+                displayX,
+                displayY,
+                displayWidth,
+                displayHeight,
+                null);
+        displayGraphics.dispose();
+    }
+
+    private void drawLogicalScene(Graphics2D g2) {
 
         // Debug
         long drawStart = 0;
@@ -166,8 +227,8 @@ public class GamePanel extends JPanel implements Runnable {
 
         } else {
 
-            // tile prima del player così non disegniamo sopra al personaggio
-            tileM.draw(g2);
+            // stanza prima delle entità, così non viene disegnata sopra ai personaggi
+            roomRenderer.draw(g2, getCurrentRoom());
 
             // aggiunge le entità alla lista
             entityList.add(player);
@@ -200,14 +261,30 @@ public class GamePanel extends JPanel implements Runnable {
         if (keyHandler.checkDrawTime == true) {
             long drawEnd = System.nanoTime();
             long passed = drawEnd - drawStart;
-            g2.setColor(Color.white);
-            g2.drawString("FPS: " + currentFps, 10, 20);
-            g2.drawString("Posizione: " + player.worldX + ", " + player.worldY, 10, 40);
-            g2.drawString("Tile: " + player.worldX / tileSize + ", " + player.worldY / tileSize, 10, 60);
-            g2.drawString("Draw: " + passed / 1_000_000.0 + " ms", 10, 80);
-        }
+            int debugX = 12;
+            int debugY = 24;
+            int debugLineHeight = 24;
 
-        g2.dispose();
+            g2.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 16));
+            g2.setColor(Color.white);
+            g2.drawString("FPS: " + currentFps, debugX, debugY);
+            g2.drawString("Posizione: " + player.worldX + ", " + player.worldY,
+                    debugX, debugY + debugLineHeight);
+            g2.drawString("Tile: " + player.worldX / tileSize + ", " + player.worldY / tileSize,
+                    debugX, debugY + debugLineHeight * 2);
+            g2.drawString("Draw: " + passed / 1_000_000.0 + " ms",
+                    debugX, debugY + debugLineHeight * 3);
+
+            Room debugRoom = getCurrentRoom();
+            // Informazioni utili per verificare tipo e posizione della stanza corrente.
+            g2.drawString("Stanza: " + debugRoom.getId() + " - " + debugRoom.getType(),
+                    debugX, debugY + debugLineHeight * 4);
+            g2.drawString("Griglia: " + debugRoom.getMapX() + ", " + debugRoom.getMapY()
+                    + " | Stato: " + debugRoom.getState(),
+                    debugX, debugY + debugLineHeight * 5);
+            g2.drawString("Seed: " + Variable.SEED,
+                    debugX, debugY + debugLineHeight * 6);
+        }
 
     }
 

@@ -7,8 +7,12 @@ import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 
+import VRM.config.Constants;
+import VRM.config.Variable;
 import VRM.entity.Entity;
 import VRM.oggetti.OBJ_Heart;
+import VRM.room.Room;
+import VRM.room.RoomType;
 
 public class UI {
 
@@ -65,11 +69,13 @@ public class UI {
         // Play State
         if (gp.gameState == gp.playState) {
             drawPlayerLife();
+            drawMinimap();
             drawMessage();
         }
         // Pausa
         if (gp.gameState == gp.pauseState) {
             drawPlayerLife();
+            drawMinimap();
             drawPauseScreen();
         }
         // Dialogo
@@ -117,6 +123,69 @@ public class UI {
         }
     }
 
+    private void drawMinimap() {
+        if (!Variable.SHOW_MINIMAP) {
+            return;
+        }
+
+        int minX = gp.getRoomMap().getRooms().stream().mapToInt(Room::getMapX).min().orElse(0);
+        int maxX = gp.getRoomMap().getRooms().stream().mapToInt(Room::getMapX).max().orElse(0);
+        int minY = gp.getRoomMap().getRooms().stream().mapToInt(Room::getMapY).min().orElse(0);
+        int mapWidth = (maxX - minX + 1) * (Constants.MINIMAP_ROOM_WIDTH
+                + Constants.MINIMAP_ROOM_GAP) - Constants.MINIMAP_ROOM_GAP;
+        int originX = gp.logicalWidth - Constants.MINIMAP_MARGIN - mapWidth;
+        int originY = Constants.MINIMAP_MARGIN;
+
+        // Le connessioni vengono disegnate prima dei rettangoli delle stanze.
+        g2.setColor(new Color(115, 115, 115));
+        for (Room room : gp.getRoomMap().getRooms()) {
+            int centerX = minimapX(room, minX, originX) + Constants.MINIMAP_ROOM_WIDTH / 2;
+            int centerY = minimapY(room, minY, originY) + Constants.MINIMAP_ROOM_HEIGHT / 2;
+            for (Room connected : room.getConnections().values()) {
+                int connectedX = minimapX(connected, minX, originX)
+                        + Constants.MINIMAP_ROOM_WIDTH / 2;
+                int connectedY = minimapY(connected, minY, originY)
+                        + Constants.MINIMAP_ROOM_HEIGHT / 2;
+                g2.drawLine(centerX, centerY, connectedX, connectedY);
+            }
+        }
+
+        for (Room room : gp.getRoomMap().getRooms()) {
+            int roomX = minimapX(room, minX, originX);
+            int roomY = minimapY(room, minY, originY);
+            g2.setColor(getMinimapColor(room.getType()));
+            g2.fillRect(roomX, roomY, Constants.MINIMAP_ROOM_WIDTH, Constants.MINIMAP_ROOM_HEIGHT);
+
+            if (room == gp.getCurrentRoom()) {
+                g2.setColor(Color.WHITE);
+                g2.setStroke(new BasicStroke(2F));
+                g2.drawRect(roomX - 1, roomY - 1,
+                        Constants.MINIMAP_ROOM_WIDTH + 2, Constants.MINIMAP_ROOM_HEIGHT + 2);
+                g2.setStroke(new BasicStroke(1F));
+            }
+        }
+    }
+
+    private int minimapX(Room room, int minX, int originX) {
+        return originX + (room.getMapX() - minX)
+                * (Constants.MINIMAP_ROOM_WIDTH + Constants.MINIMAP_ROOM_GAP);
+    }
+
+    private int minimapY(Room room, int minY, int originY) {
+        return originY + (room.getMapY() - minY)
+                * (Constants.MINIMAP_ROOM_HEIGHT + Constants.MINIMAP_ROOM_GAP);
+    }
+
+    private Color getMinimapColor(RoomType type) {
+        return switch (type) {
+            case START -> new Color(80, 170, 105);
+            case COMBAT -> new Color(135, 135, 135);
+            case REWARD -> new Color(225, 190, 70);
+            case SHOP -> new Color(80, 145, 210);
+            case BOSS -> new Color(190, 65, 65);
+        };
+    }
+
     public void drawMessage() {
 
         int messageX = gp.tileSize;
@@ -147,7 +216,7 @@ public class UI {
     public void drawTitleScreen() {
 
         g2.setColor(Color.black);
-        g2.fillRect(0, 0, gp.screenWidth, gp.screenHeight);
+        g2.fillRect(0, 0, gp.logicalWidth, gp.logicalHeight);
 
         // Titolo
         g2.setFont(g2.getFont().deriveFont(Font.BOLD, 80F));
@@ -164,7 +233,7 @@ public class UI {
         g2.drawString(text, x, y);
 
         // Immagine
-        x = gp.screenWidth / 2 - (gp.tileSize * 2) / 2;
+        x = gp.logicalWidth / 2 - (gp.tileSize * 2) / 2;
         y += gp.tileSize * 2;
         g2.drawImage(gp.player.down1, x, y, gp.tileSize * 2, gp.tileSize * 2, null);
 
@@ -201,7 +270,7 @@ public class UI {
         g2.setFont(g2.getFont().deriveFont(Font.BOLD, 80F));
         String text = "PAUSED";
         int x = getXforCenteredText(text);
-        int y = gp.screenHeight / 2;
+        int y = gp.logicalHeight / 2;
 
         g2.drawString(text, x, y);
     }
@@ -211,7 +280,7 @@ public class UI {
         // finestra
         int x = gp.tileSize * 2;
         int y = gp.tileSize / 2;
-        int width = gp.screenWidth - (gp.tileSize * 4);
+        int width = gp.logicalWidth - (gp.tileSize * 4);
         int height = gp.tileSize * 4;
         drawSubWindow(x, y, width, height);
 
@@ -341,24 +410,22 @@ public class UI {
         drawSubWindow(frameX, frameY, frameWidth, frameHeight);
 
         // slot
-        final int slotXstart = frameX + 20;
-        final int slotYstart = frameY + 20;
-        int slotX = slotXstart;
-        int slotY = slotYstart;
+        final int slotColumns = Constants.INVENTORY_COLUMNS;
+        final int slotRows = Constants.INVENTORY_ROWS;
         int slotSize = gp.tileSize + 3;
+        int gridWidth = (slotColumns - 1) * slotSize + gp.tileSize;
+        int gridHeight = (slotRows - 1) * slotSize + gp.tileSize;
+        final int slotXstart = frameX + (frameWidth - gridWidth) / 2;
+        final int slotYstart = frameY + (frameHeight - gridHeight) / 2;
 
         // Items
         for (int i = 0; i < gp.player.inventory.size(); i++) {
+            int itemCol = i % slotColumns;
+            int itemRow = i / slotColumns;
+            int itemX = slotXstart + itemCol * slotSize;
+            int itemY = slotYstart + itemRow * slotSize;
 
-            g2.drawImage(gp.player.inventory.get(i).down1, slotX, slotY, null);
-
-            slotX += gp.tileSize;
-
-            if (i == 4 || i == 9 || i == 14) {
-                slotX = slotXstart;
-                slotY += slotSize;
-            }
-
+            g2.drawImage(gp.player.inventory.get(i).down1, itemX, itemY, null);
         }
 
         // cursore
@@ -455,7 +522,7 @@ public class UI {
 
     public int getItemIndexOnSlot() {
 
-        int itemIndex = slotCol + (slotRow * 5);
+        int itemIndex = slotCol + (slotRow * Constants.INVENTORY_COLUMNS);
         return itemIndex;
 
     }
@@ -475,7 +542,7 @@ public class UI {
     public int getXforCenteredText(String text) {
 
         int length = (int) g2.getFontMetrics().getStringBounds(text, g2).getWidth();
-        int x = gp.screenWidth / 2 - length / 2;
+        int x = gp.logicalWidth / 2 - length / 2;
         return x;
     }
 

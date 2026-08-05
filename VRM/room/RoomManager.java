@@ -1,0 +1,117 @@
+package VRM.room;
+
+import java.awt.Rectangle;
+
+import VRM.config.Constants;
+import VRM.config.Variable;
+import VRM.entity.Player;
+import VRM.main.GamePanel;
+
+public class RoomManager {
+
+    private final GamePanel gp;
+    private final RoomMap roomMap;
+    private Room currentRoom;
+
+    public RoomManager(GamePanel gp) {
+        this.gp = gp;
+        // Tutte le stanze vengono create prima che inizi la navigazione.
+        long generationSeed = Variable.RANDOM_MAP_GENERATION
+                ? Variable.SEED
+                : Variable.MAP_TEST_SEED;
+        roomMap = new MapGenerator().generate(Variable.NUM_ROOMS, generationSeed);
+        currentRoom = roomMap.getStartRoom();
+        currentRoom.setState(RoomState.ACTIVE);
+        updateRoomCoordinates();
+    }
+
+    public void update(Player player) {
+        // La transizione è possibile solo attraverso una porta aperta e collegata.
+        for (DoorDirection direction : currentRoom.getDoors()) {
+            if (currentRoom.getDoorState(direction) != DoorState.OPEN) {
+                continue;
+            }
+
+            Room destination = currentRoom.getConnectedRoom(direction);
+            if (destination != null && isPlayerInsideDoor(player, direction)) {
+                enterRoom(player, destination, direction.opposite());
+                return;
+            }
+        }
+    }
+
+    private boolean isPlayerInsideDoor(Player player, DoorDirection direction) {
+        Rectangle door = currentRoom.getGeometry().getDoorPixelBounds(direction, gp.tileSize);
+        // Il centro della collisione è più affidabile della posizione dello sprite.
+        int playerCenterX = player.worldX + player.solidArea.x
+                + player.solidArea.width / 2 - gp.getRoomOffsetX();
+        int playerCenterY = player.worldY + player.solidArea.y
+                + player.solidArea.height / 2 - gp.getRoomOffsetY();
+
+        return door.contains(playerCenterX, playerCenterY);
+    }
+
+    private void enterRoom(Player player, Room destination, DoorDirection entrance) {
+        currentRoom = destination;
+        if (currentRoom.getState() == RoomState.UNEXPLORED) {
+            currentRoom.setState(RoomState.ACTIVE);
+        }
+        updateRoomCoordinates();
+        placePlayerInsideRoom(player, entrance);
+    }
+
+    private void placePlayerInsideRoom(Player player, DoorDirection entrance) {
+        Rectangle walkableTiles = currentRoom.getGeometry().getWalkableBounds();
+        Rectangle walkablePixels = new Rectangle(
+                gp.getRoomOffsetX() + walkableTiles.x * gp.tileSize,
+                gp.getRoomOffsetY() + walkableTiles.y * gp.tileSize,
+                walkableTiles.width * gp.tileSize,
+                walkableTiles.height * gp.tileSize);
+        Rectangle door = currentRoom.getGeometry().getDoorPixelBounds(entrance, gp.tileSize);
+
+        int doorCenterX = gp.getRoomOffsetX() + door.x + door.width / 2;
+        int doorCenterY = gp.getRoomOffsetY() + door.y + door.height / 2;
+        int solidX;
+        int solidY;
+
+        // Il margine interno evita il ritorno immediato nella stanza precedente.
+        switch (entrance) {
+            case LEFT -> {
+                solidX = walkablePixels.x + Constants.ROOM_ENTRY_INSET;
+                solidY = doorCenterY - player.solidArea.height / 2;
+            }
+            case RIGHT -> {
+                solidX = walkablePixels.x + walkablePixels.width
+                        - player.solidArea.width - Constants.ROOM_ENTRY_INSET;
+                solidY = doorCenterY - player.solidArea.height / 2;
+            }
+            case UP -> {
+                solidX = doorCenterX - player.solidArea.width / 2;
+                solidY = walkablePixels.y + Constants.ROOM_ENTRY_INSET;
+            }
+            case DOWN -> {
+                solidX = doorCenterX - player.solidArea.width / 2;
+                solidY = walkablePixels.y + walkablePixels.height
+                        - player.solidArea.height - Constants.ROOM_ENTRY_INSET;
+            }
+            default -> throw new IllegalStateException("Direzione di ingresso non valida");
+        }
+
+        player.worldX = solidX - player.solidArea.x;
+        player.worldY = solidY - player.solidArea.y;
+    }
+
+    private void updateRoomCoordinates() {
+        // Espone la posizione corrente per mappa, debug e generazione futura.
+        Variable.ROOM_GRID_X = currentRoom.getMapX();
+        Variable.ROOM_GRID_Y = currentRoom.getMapY();
+    }
+
+    public Room getCurrentRoom() {
+        return currentRoom;
+    }
+
+    public RoomMap getRoomMap() {
+        return roomMap;
+    }
+}

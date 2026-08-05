@@ -8,6 +8,8 @@ import java.awt.image.BufferedImage;
 //import java.io.File;
 import java.util.ArrayList;
 
+import VRM.config.Constants;
+import VRM.config.Variable;
 import VRM.main.GamePanel;
 import VRM.main.KeyHandler;
 import VRM.oggetti.OBJ_Key;
@@ -23,7 +25,7 @@ public class Player extends Entity {
     int standCounter = 0;
     public boolean attackCanceled = false;
     public ArrayList<Entity> inventory = new ArrayList<>();
-    public final int maxInventorySize = 20;
+    public final int maxInventorySize = Constants.INVENTORY_CAPACITY;
 
     public Player(GamePanel gp, KeyHandler keyHandler) {
 
@@ -31,19 +33,19 @@ public class Player extends Entity {
         this.keyHandler = keyHandler;
         type = EntityType.PLAYER;
 
-        screenX = gp.screenWidth / 2 - (gp.tileSize / 2);
-        screenY = gp.screenHeight / 2 - (gp.tileSize / 2);
+        screenX = gp.logicalWidth / 2 - (gp.tileSize / 2);
+        screenY = gp.logicalHeight / 2 - (gp.tileSize / 2);
 
         solidArea = new Rectangle();
-        solidArea.x = 5;
-        solidArea.y = 12;
+        solidArea.x = Constants.PLAYER_COLLISION_X;
+        solidArea.y = Constants.PLAYER_COLLISION_Y;
         solidAreaDefaultX = solidArea.x;
         solidAreaDefaultY = solidArea.y;
-        solidArea.width = 32;
-        solidArea.height = 32;
+        solidArea.width = Constants.PLAYER_COLLISION_WIDTH;
+        solidArea.height = Constants.PLAYER_COLLISION_HEIGHT;
 
-        attackArea.width = 36;
-        attackArea.height = 36;
+        attackArea.width = Constants.PLAYER_ATTACK_AREA_SIZE;
+        attackArea.height = Constants.PLAYER_ATTACK_AREA_SIZE;
 
         setDefaultValues();
         getPlayerImage();
@@ -53,20 +55,20 @@ public class Player extends Entity {
 
     public void setDefaultValues() {
 
-        worldX = gp.tileSize * 23;
-        worldY = gp.tileSize * 21;
-        speed = 4;
+        worldX = gp.logicalWidth / 2 - gp.tileSize / 2;
+        worldY = gp.logicalHeight / 2 - gp.tileSize / 2;
+        speed = Variable.PLAYER_START_SPEED;
         direction = Direction.DOWN;
 
         // Stato del player
-        maxLife = 6;
+        maxLife = Variable.PLAYER_MAX_LIFE;
         life = maxLife;
-        level = 1;
-        strength = 1; // più sei forte più danno fai
-        dexterity = 1; // più alto meno difesa
-        exp = 0;
-        nextLevelExp = 5;
-        coin = 0;
+        level = Variable.PLAYER_START_LEVEL;
+        strength = Variable.PLAYER_STRENGTH; // più sei forte più danno fai
+        dexterity = Variable.PLAYER_DEXTERITY; // più alto meno difesa
+        exp = Variable.PLAYER_START_EXP;
+        nextLevelExp = Variable.PLAYER_NEXT_LEVEL_EXP;
+        coin = Variable.PLAYER_START_COINS;
         currentWeapon = new OBJ_Sword_Normal(gp);
         currentShield = new OBJ_Shield_Wood(gp);
         attack = getAttack();
@@ -140,23 +142,9 @@ public class Player extends Entity {
                 direction = Direction.LEFT;
 
             }
-            // vede se sbatte contro qualcosa
+            // Collisione con la geometria della stanza corrente
             collisionOn = false;
-            gp.cChecker.checkTile(this);
-
-            // vede se sbattimo contro oggetti
-            Entity object = gp.cChecker.checkObject(this, true);
-            pickUpObject(object);
-
-            // NPC collision
-            Entity npc = gp.cChecker.checkEntity(this, gp.entityManager.getNpcs());
-            interactNPC(npc);
-
-            // collisione con mostri
-            Entity monster = gp.cChecker.checkEntity(this, gp.entityManager.getMonsters());
-            contactMonster(monster);
-            // CHECK EVENTI
-            gp.eHandler.checkEvent();
+            gp.cChecker.checkRoom(this, gp.getCurrentRoom());
 
             // se la collsione è false il giocatore non deve potersi muovere
             if (collisionOn == false && keyHandler.enterPressed == false) {
@@ -355,8 +343,8 @@ public class Player extends Entity {
 
         BufferedImage image = null;
 
-        int tempScreenX = screenX;
-        int tempScreenY = screenY;
+        int tempScreenX = worldX;
+        int tempScreenY = worldY;
 
         switch (direction) {
             case UP:
@@ -369,7 +357,7 @@ public class Player extends Entity {
                     }
                 }
                 if (attacking == true) {
-                    tempScreenY = screenY - gp.tileSize;
+                    tempScreenY = worldY - gp.tileSize;
                     if (spriteNum == 1) {
                         image = attackUp1;
                     }
@@ -424,7 +412,7 @@ public class Player extends Entity {
                     }
                 }
                 if (attacking == true) {
-                    tempScreenX = screenX - gp.tileSize;
+                    tempScreenX = worldX - gp.tileSize;
                     if (spriteNum == 1) {
                         image = attackLeft1;
                     }

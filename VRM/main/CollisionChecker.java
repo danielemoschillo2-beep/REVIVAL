@@ -1,8 +1,13 @@
 package VRM.main;
 
 import java.util.List;
+import java.awt.Rectangle;
 
 import VRM.entity.Entity;
+import VRM.room.DoorDirection;
+import VRM.room.DoorState;
+import VRM.room.Room;
+import VRM.room.RoomGeometry;
 
 public class CollisionChecker {
 
@@ -16,49 +21,65 @@ public class CollisionChecker {
 
     public void checkTile(Entity entity) {
 
-        int entityLeftWorldX = entity.worldX + entity.solidArea.x;
-        int entityRightWorldX = entity.worldX + entity.solidArea.x + entity.solidArea.width;
-        int entityTopWorldY = entity.worldY + entity.solidArea.y;
-        int entityBottomWorldY = entity.worldY + entity.solidArea.y + entity.solidArea.height;
+        checkRoom(entity, gp.getCurrentRoom());
+    }
 
-        int entityLeftCol = entityLeftWorldX / gp.tileSize;
-        int entityRightCol = entityRightWorldX / gp.tileSize;
-        int entityTopRow = entityTopWorldY / gp.tileSize;
-        int entityBottomRow = entityBottomWorldY / gp.tileSize;
+    public void checkRoom(Entity entity, Room room) {
+
+        int nextWorldX = entity.worldX;
+        int nextWorldY = entity.worldY;
 
         switch (entity.direction) {
-
-            case UP:
-                entityTopRow = (entityTopWorldY - entity.speed) / gp.tileSize;
-                if (gp.tileM.isCollisionTile(entityLeftCol, entityTopRow)
-                        || gp.tileM.isCollisionTile(entityRightCol, entityTopRow)) {
-                    entity.collisionOn = true;
-                }
-                break;
-            case DOWN:
-                entityBottomRow = (entityBottomWorldY + entity.speed) / gp.tileSize;
-                if (gp.tileM.isCollisionTile(entityLeftCol, entityBottomRow)
-                        || gp.tileM.isCollisionTile(entityRightCol, entityBottomRow)) {
-                    entity.collisionOn = true;
-                }
-                break;
-            case RIGHT:
-                entityRightCol = (entityRightWorldX + entity.speed) / gp.tileSize;
-                if (gp.tileM.isCollisionTile(entityRightCol, entityTopRow)
-                        || gp.tileM.isCollisionTile(entityRightCol, entityBottomRow)) {
-                    entity.collisionOn = true;
-                }
-                break;
-            case LEFT:
-                entityLeftCol = (entityLeftWorldX - entity.speed) / gp.tileSize;
-                if (gp.tileM.isCollisionTile(entityLeftCol, entityTopRow)
-                        || gp.tileM.isCollisionTile(entityLeftCol, entityBottomRow)) {
-                    entity.collisionOn = true;
-                }
-                break;
-
+            case UP -> nextWorldY -= entity.speed;
+            case DOWN -> nextWorldY += entity.speed;
+            case LEFT -> nextWorldX -= entity.speed;
+            case RIGHT -> nextWorldX += entity.speed;
         }
 
+        int roomOffsetX = gp.getRoomOffsetX();
+        int roomOffsetY = gp.getRoomOffsetY();
+
+        int left = nextWorldX + entity.solidArea.x - roomOffsetX;
+        int right = left + entity.solidArea.width - 1;
+        int top = nextWorldY + entity.solidArea.y - roomOffsetY;
+        int bottom = top + entity.solidArea.height - 1;
+
+        if (!isWalkableRoomPoint(room, left, top)
+                || !isWalkableRoomPoint(room, right, top)
+                || !isWalkableRoomPoint(room, left, bottom)
+                || !isWalkableRoomPoint(room, right, bottom)) {
+            entity.collisionOn = true;
+        }
+    }
+
+    private boolean isWalkableRoomPoint(Room room, int x, int y) {
+        RoomGeometry geometry = room.getGeometry();
+        int roomWidth = geometry.getColumns() * gp.tileSize;
+        int roomHeight = geometry.getRows() * gp.tileSize;
+
+        if (x < 0 || x >= roomWidth || y < 0 || y >= roomHeight) {
+            return false;
+        }
+
+        Rectangle walkableTiles = geometry.getWalkableBounds();
+        Rectangle walkablePixels = new Rectangle(
+                walkableTiles.x * gp.tileSize,
+                walkableTiles.y * gp.tileSize,
+                walkableTiles.width * gp.tileSize,
+                walkableTiles.height * gp.tileSize);
+
+        if (walkablePixels.contains(x, y)) {
+            return true;
+        }
+
+        for (DoorDirection direction : room.getDoors()) {
+            // Le porte chiuse o bloccate continuano a comportarsi come pareti.
+            if (room.getDoorState(direction) == DoorState.OPEN
+                    && geometry.getDoorPixelBounds(direction, gp.tileSize).contains(x, y)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public Entity checkObject(Entity entity, boolean player) {

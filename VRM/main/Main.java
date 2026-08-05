@@ -8,10 +8,12 @@ public class Main {
 
         JFrame window = new JFrame();
         window.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        window.setResizable(false);
+        window.setResizable(true);
         window.setTitle("TRY");
 
         GamePanel gamePanel = new GamePanel();
+        FullscreenManager fullscreenManager = new FullscreenManager(window, gamePanel);
+        gamePanel.setFullscreenManager(fullscreenManager);
         window.add(gamePanel);
 
         window.pack();

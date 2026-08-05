@@ -3,11 +3,14 @@ package VRM.main;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
 
+import VRM.config.Constants;
+
 public class KeyHandler implements KeyListener {
 
     GamePanel gp;
     public boolean moveUp, moveDown, moveRight, moveLeft;
     public boolean enterPressed;
+    private boolean fullscreenKeyPressed;
     // Debug
     public boolean checkDrawTime = false;
 
@@ -22,6 +25,14 @@ public class KeyHandler implements KeyListener {
     public void keyPressed(KeyEvent e) {
 
         int code = e.getKeyCode();
+
+        if (code == KeyEvent.VK_F11) {
+            if (!fullscreenKeyPressed) {
+                gp.toggleFullscreen();
+                fullscreenKeyPressed = true;
+            }
+            return;
+        }
 
         // Menu principale
         if (gp.gameState == gp.titleState) {
@@ -159,13 +170,13 @@ public class KeyHandler implements KeyListener {
             }
         }
         if (code == KeyEvent.VK_S) {
-            if (gp.ui.slotRow != 3) {
+            if (gp.ui.slotRow != Constants.INVENTORY_ROWS - 1) {
                 gp.ui.slotRow++;
                 gp.playSE(9);
             }
         }
         if (code == KeyEvent.VK_D) {
-            if (gp.ui.slotCol != 4) {
+            if (gp.ui.slotCol != Constants.INVENTORY_COLUMNS - 1) {
                 gp.ui.slotCol++;
                 gp.playSE(9);
             }
@@ -176,6 +187,11 @@ public class KeyHandler implements KeyListener {
     public void keyReleased(KeyEvent e) {
 
         int code = e.getKeyCode();
+
+        if (code == KeyEvent.VK_F11) {
+            fullscreenKeyPressed = false;
+            return;
+        }
 
         if (code == KeyEvent.VK_W) {
 
