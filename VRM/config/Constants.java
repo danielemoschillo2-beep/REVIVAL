@@ -2,6 +2,9 @@ package VRM.config;
 
 public final class Constants {
 
+    // Struttura complessiva della partita
+    public static final int NUM_FLOORS = 3;
+
     // Tile e risoluzione logica
     public static final int ORIGINAL_TILE_SIZE = 16;
     public static final int TILE_SCALE = 3;
@@ -37,6 +40,21 @@ public final class Constants {
     public static final int GROUND_BLOCK_COLUMNS = 7;
     public static final int GROUND_BLOCK_ROWS = 4;
     public static final String ROOM_TEXTURE_BASE_PATH = "/VRM/res/room/";
+
+    public static int getWallTypesForFloor(int floorNumber) {
+        return switch (floorNumber) {
+            case 1, 2 -> 4;
+            case 3 -> 6;
+            default -> throw new IllegalArgumentException("Numero del piano non valido");
+        };
+    }
+
+    public static int getFirstGroundTextureForFloor(int floorNumber) {
+        if (floorNumber < 1 || floorNumber > NUM_FLOORS) {
+            throw new IllegalArgumentException("Numero del piano non valido");
+        }
+        return floorNumber * 10 + 1;
+    }
 
     // Indice della texture per ogni tile della cornice 17 x 11.
     // Il valore -1 identifica l'area interna, disegnata con il pavimento.

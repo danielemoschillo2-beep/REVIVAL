@@ -1,6 +1,10 @@
 package VRM.room;
 
 import VRM.config.Variable;
+import VRM.room.RoomEnums.DoorDirection;
+import VRM.room.RoomEnums.DoorState;
+import VRM.room.RoomEnums.RoomState;
+import VRM.room.RoomEnums.RoomType;
 
 import java.util.Collections;
 import java.util.EnumMap;

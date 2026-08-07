@@ -10,6 +10,8 @@ import java.util.ArrayList;
 
 import VRM.config.Constants;
 import VRM.config.Variable;
+import VRM.entity.EntityEnums.Direction;
+import VRM.entity.EntityEnums.EntityType;
 import VRM.main.GamePanel;
 import VRM.main.KeyHandler;
 import VRM.oggetti.OBJ_Key;

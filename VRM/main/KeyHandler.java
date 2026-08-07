@@ -128,6 +128,10 @@ public class KeyHandler implements KeyListener {
                 checkDrawTime = false;
             }
         }
+        if (code == KeyEvent.VK_Q) {
+            // Passaggio provvisorio usato per verificare i tre piani e le texture.
+            gp.debugAdvanceFloor();
+        }
 
     }
 

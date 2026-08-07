@@ -18,6 +18,8 @@ import VRM.entity.Entity;
 
 import VRM.entity.Player;
 import VRM.room.Room;
+import VRM.room.Dungeon;
+import VRM.room.Floor;
 import VRM.room.RoomManager;
 import VRM.room.RoomMap;
 import VRM.room.RoomRenderer;
@@ -107,6 +109,23 @@ public class GamePanel extends JPanel implements Runnable {
 
     public RoomMap getRoomMap() {
         return roomManager.getRoomMap();
+    }
+
+    public Floor getCurrentFloor() {
+        return roomManager.getCurrentFloor();
+    }
+
+    public Dungeon getDungeon() {
+        return roomManager.getDungeon();
+    }
+
+    public void debugAdvanceFloor() {
+        // Comando temporaneo: il passaggio definitivo sarà attivato dal boss.
+        if (roomManager.advanceToNextFloor(player)) {
+            entityManager.clearObjects();
+            entityManager.clearNpcs();
+            entityManager.clearMonsters();
+        }
     }
 
     public int getRoomOffsetX() {
@@ -282,8 +301,12 @@ public class GamePanel extends JPanel implements Runnable {
             g2.drawString("Griglia: " + debugRoom.getMapX() + ", " + debugRoom.getMapY()
                     + " | Stato: " + debugRoom.getState(),
                     debugX, debugY + debugLineHeight * 5);
-            g2.drawString("Seed: " + Variable.SEED,
+            g2.drawString("Piano: " + getCurrentFloor().getFloorNumber()
+                    + "/" + Constants.NUM_FLOORS
+                    + " | Seed piano: " + getCurrentFloor().getSeed(),
                     debugX, debugY + debugLineHeight * 6);
+            g2.drawString("Seed partita: " + getDungeon().getRunSeed(),
+                    debugX, debugY + debugLineHeight * 7);
         }
 
     }

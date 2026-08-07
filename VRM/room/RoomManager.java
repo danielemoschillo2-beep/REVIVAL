@@ -6,23 +6,29 @@ import VRM.config.Constants;
 import VRM.config.Variable;
 import VRM.entity.Player;
 import VRM.main.GamePanel;
+import VRM.room.RoomEnums.DoorDirection;
+import VRM.room.RoomEnums.DoorState;
+import VRM.room.RoomEnums.FloorState;
+import VRM.room.RoomEnums.RoomState;
 
 public class RoomManager {
 
     private final GamePanel gp;
-    private final RoomMap roomMap;
+    private final Dungeon dungeon;
+    private int currentFloorIndex;
     private Room currentRoom;
 
     public RoomManager(GamePanel gp) {
         this.gp = gp;
-        // Tutte le stanze vengono create prima che inizi la navigazione.
+        // Tutti i piani vengono creati prima che inizi la navigazione.
         long generationSeed = Variable.RANDOM_MAP_GENERATION
                 ? Variable.SEED
                 : Variable.MAP_TEST_SEED;
-        roomMap = new MapGenerator().generate(Variable.NUM_ROOMS, generationSeed);
-        currentRoom = roomMap.getStartRoom();
+        dungeon = new DungeonGenerator().generate(generationSeed);
+        currentFloorIndex = 0;
+        currentRoom = getCurrentFloor().getRoomMap().getStartRoom();
         currentRoom.setState(RoomState.ACTIVE);
-        updateRoomCoordinates();
+        updateRuntimeCoordinates();
     }
 
     public void update(Player player) {
@@ -56,7 +62,7 @@ public class RoomManager {
         if (currentRoom.getState() == RoomState.UNEXPLORED) {
             currentRoom.setState(RoomState.ACTIVE);
         }
-        updateRoomCoordinates();
+        updateRuntimeCoordinates();
         placePlayerInsideRoom(player, entrance);
     }
 
@@ -101,10 +107,39 @@ public class RoomManager {
         player.worldY = solidY - player.solidArea.y;
     }
 
-    private void updateRoomCoordinates() {
-        // Espone la posizione corrente per mappa, debug e generazione futura.
+    private void updateRuntimeCoordinates() {
+        // Espone piano e posizione correnti per rendering, debug e test.
+        Variable.FLOOR = getCurrentFloor().getFloorNumber();
         Variable.ROOM_GRID_X = currentRoom.getMapX();
         Variable.ROOM_GRID_Y = currentRoom.getMapY();
+    }
+
+    public boolean advanceToNextFloor(Player player) {
+        if (currentFloorIndex >= dungeon.getFloors().size() - 1) {
+            return false;
+        }
+
+        getCurrentFloor().setState(FloorState.COMPLETED);
+        currentFloorIndex++;
+        getCurrentFloor().setState(FloorState.ACTIVE);
+        currentRoom = getCurrentFloor().getRoomMap().getStartRoom();
+        currentRoom.setState(RoomState.ACTIVE);
+        updateRuntimeCoordinates();
+        placePlayerAtRoomCenter(player);
+        return true;
+    }
+
+    private void placePlayerAtRoomCenter(Player player) {
+        Rectangle walkableTiles = currentRoom.getGeometry().getWalkableBounds();
+        int centerX = gp.getRoomOffsetX()
+                + (walkableTiles.x * gp.tileSize)
+                + (walkableTiles.width * gp.tileSize) / 2;
+        int centerY = gp.getRoomOffsetY()
+                + (walkableTiles.y * gp.tileSize)
+                + (walkableTiles.height * gp.tileSize) / 2;
+
+        player.worldX = centerX - player.solidArea.x - player.solidArea.width / 2;
+        player.worldY = centerY - player.solidArea.y - player.solidArea.height / 2;
     }
 
     public Room getCurrentRoom() {
@@ -112,6 +147,14 @@ public class RoomManager {
     }
 
     public RoomMap getRoomMap() {
-        return roomMap;
+        return getCurrentFloor().getRoomMap();
+    }
+
+    public Floor getCurrentFloor() {
+        return dungeon.getFloors().get(currentFloorIndex);
+    }
+
+    public Dungeon getDungeon() {
+        return dungeon;
     }
 }

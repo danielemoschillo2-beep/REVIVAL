@@ -7,6 +7,8 @@ import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 
 import VRM.main.GamePanel;
+import VRM.entity.EntityEnums.Direction;
+import VRM.entity.EntityEnums.EntityType;
 
 public class Entity {
 

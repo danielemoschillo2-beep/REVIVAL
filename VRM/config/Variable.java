@@ -13,11 +13,19 @@ public final class Variable {
 
     // Piano e stanze
     public static int FLOOR = 1;
-    public static int NUM_ROOMS = 12;
+    public static int ROOMS_PER_FLOOR = 12;
     public static boolean RANDOM_MAP_GENERATION = true;
     public static long MAP_TEST_SEED = 123456L;
     public static boolean RANDOMIZE_ROOM_TEXTURES = true;
     public static boolean SHOW_MINIMAP = true;
+    // Vincoli modificabili usati per sperimentare con la forma della mappa.
+    public static int MAP_MAX_WIDTH = 7;
+    public static int MAP_MAX_HEIGHT = 7;
+    public static int MAX_DOORS_PER_ROOM = 3;
+    public static int MAX_START_ROOM_DOORS = 2;
+    public static int MIN_BOSS_DISTANCE = 4;
+    public static int MIN_SPECIAL_ROOM_DISTANCE = 2;
+    public static int MAX_GENERATION_ATTEMPTS = 500;
     public static int ROOM_TEXTURE_TYPE = 1;
     public static int GROUND_TEXTURE_NUMBER = RANDOM.nextInt(Constants.NUM_GROUND_TEXTURES)
             + Constants.FIRST_GROUND_TEXTURE;

@@ -8,8 +8,10 @@ import java.util.HashMap;
 import java.util.Map;
 
 import VRM.config.Constants;
-import VRM.config.Variable;
 import VRM.main.GamePanel;
+import VRM.room.RoomEnums.DoorDirection;
+import VRM.room.RoomEnums.DoorState;
+import VRM.room.RoomEnums.RoomType;
 
 public class RoomRenderer {
 
@@ -141,12 +143,14 @@ public class RoomRenderer {
     }
 
     private RoomTextureSet getTextureSet(Room room) {
-        TextureKey key = new TextureKey(room.getTextureType(), room.getGroundTextureNumber());
+        int floorNumber = gp.getCurrentFloor().getFloorNumber();
+        TextureKey key = new TextureKey(
+                floorNumber, room.getTextureType(), room.getGroundTextureNumber());
         // La cache evita di ricaricare le stesse immagini a ogni fotogramma.
         return textureSets.computeIfAbsent(key, unused -> new RoomTextureSet(
-                gp, Variable.FLOOR, key.textureType(), key.groundTextureNumber()));
+                gp, key.floorNumber(), key.textureType(), key.groundTextureNumber()));
     }
 
-    private record TextureKey(int textureType, int groundTextureNumber) {
+    private record TextureKey(int floorNumber, int textureType, int groundTextureNumber) {
     }
 }

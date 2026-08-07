@@ -12,7 +12,7 @@ import VRM.config.Variable;
 import VRM.entity.Entity;
 import VRM.oggetti.OBJ_Heart;
 import VRM.room.Room;
-import VRM.room.RoomType;
+import VRM.room.RoomEnums.RoomType;
 
 public class UI {
 

@@ -4,8 +4,8 @@ import java.util.List;
 import java.awt.Rectangle;
 
 import VRM.entity.Entity;
-import VRM.room.DoorDirection;
-import VRM.room.DoorState;
+import VRM.room.RoomEnums.DoorDirection;
+import VRM.room.RoomEnums.DoorState;
 import VRM.room.Room;
 import VRM.room.RoomGeometry;
 

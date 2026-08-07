@@ -4,6 +4,7 @@ import java.awt.Point;
 import java.awt.Rectangle;
 
 import VRM.config.Constants;
+import VRM.room.RoomEnums.DoorDirection;
 
 public final class RoomGeometry {
 
