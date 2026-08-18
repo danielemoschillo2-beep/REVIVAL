@@ -59,10 +59,7 @@ public class Entity {
     public int dexterity;
     public int attack;
     public int defense;
-    public int exp;
-    public int nextLevelExp;
     public int coin;
-    public int level;
     public int strength;
     public Entity currentWeapon;
     public Entity currentShield;

@@ -4,11 +4,13 @@ import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
 
 import VRM.config.Constants;
+import VRM.entity.EntityEnums.Direction;
 
 public class KeyHandler implements KeyListener {
 
     GamePanel gp;
     public boolean moveUp, moveDown, moveRight, moveLeft;
+    public boolean shootUp, shootDown, shootRight, shootLeft;
     public boolean enterPressed;
     private boolean fullscreenKeyPressed;
     // Debug
@@ -104,6 +106,18 @@ public class KeyHandler implements KeyListener {
         if (code == KeyEvent.VK_D) {
 
             moveRight = true;
+        }
+        if (code == KeyEvent.VK_UP) {
+            shootUp = true;
+        }
+        if (code == KeyEvent.VK_DOWN) {
+            shootDown = true;
+        }
+        if (code == KeyEvent.VK_LEFT) {
+            shootLeft = true;
+        }
+        if (code == KeyEvent.VK_RIGHT) {
+            shootRight = true;
         }
         if (code == KeyEvent.VK_C) {
 
@@ -213,11 +227,39 @@ public class KeyHandler implements KeyListener {
 
             moveRight = false;
         }
+        if (code == KeyEvent.VK_UP) {
+            shootUp = false;
+        }
+        if (code == KeyEvent.VK_DOWN) {
+            shootDown = false;
+        }
+        if (code == KeyEvent.VK_LEFT) {
+            shootLeft = false;
+        }
+        if (code == KeyEvent.VK_RIGHT) {
+            shootRight = false;
+        }
         if (code == KeyEvent.VK_ENTER) {
 
             enterPressed = false;
         }
 
+    }
+
+    public Direction getShootDirection() {
+        if (shootUp) {
+            return Direction.UP;
+        }
+        if (shootDown) {
+            return Direction.DOWN;
+        }
+        if (shootLeft) {
+            return Direction.LEFT;
+        }
+        if (shootRight) {
+            return Direction.RIGHT;
+        }
+        return null;
     }
 
 }

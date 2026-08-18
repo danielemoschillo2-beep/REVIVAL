@@ -135,49 +135,62 @@ public class CollisionChecker {
      */
     public Entity checkEntity(Entity entity, List<Entity> targets) {
 
+        return checkEntity(entity, targets, 0);
+    }
+
+    /** Controlla anche un margine visivo opzionale attorno alle entità bersaglio. */
+    public Entity checkEntity(Entity entity, List<Entity> targets, int separation) {
+
         Entity collidedEntity = null;
+        int safeSeparation = Math.max(0, separation);
 
         for (Entity target : targets) {
-            if (target == null) {
+            if (target == null || !target.alive || target.dying) {
                 continue;
             }
 
-            entity.solidArea.x = entity.worldX + entity.solidArea.x;
-            entity.solidArea.y = entity.worldY + entity.solidArea.y;
-
-            target.solidArea.x = target.worldX + target.solidArea.x;
-            target.solidArea.y = target.worldY + target.solidArea.y;
+            Rectangle entityBounds = new Rectangle(
+                    entity.worldX + entity.solidArea.x,
+                    entity.worldY + entity.solidArea.y,
+                    entity.solidArea.width,
+                    entity.solidArea.height);
+            Rectangle targetBounds = new Rectangle(
+                    target.worldX + target.solidArea.x,
+                    target.worldY + target.solidArea.y,
+                    target.solidArea.width,
+                    target.solidArea.height);
 
             switch (entity.direction) {
                 case UP:
-                    entity.solidArea.y -= entity.speed;
+                    entityBounds.y -= entity.speed;
                     break;
                 case DOWN:
-                    entity.solidArea.y += entity.speed;
+                    entityBounds.y += entity.speed;
                     break;
                 case LEFT:
-                    entity.solidArea.x -= entity.speed;
+                    entityBounds.x -= entity.speed;
                     break;
                 case RIGHT:
-                    entity.solidArea.x += entity.speed;
+                    entityBounds.x += entity.speed;
                     break;
             }
 
-            if (target != entity && entity.solidArea.intersects(target.solidArea)) {
+            targetBounds.grow(safeSeparation, safeSeparation);
+            if (target != entity && entityBounds.intersects(targetBounds)) {
                 entity.collisionOn = true;
                 collidedEntity = target;
             }
-
-            entity.solidArea.x = entity.solidAreaDefaultX;
-            entity.solidArea.y = entity.solidAreaDefaultY;
-            target.solidArea.x = target.solidAreaDefaultX;
-            target.solidArea.y = target.solidAreaDefaultY;
         }
 
         return collidedEntity;
     }
 
     public boolean checkPlayer(Entity entity) {
+
+        return checkPlayer(entity, true);
+    }
+
+    public boolean checkPlayer(Entity entity, boolean anticipateMovement) {
 
         boolean contactPlayer = false;
         // prensiamo l'entità che c'è nell'area solid
@@ -188,19 +201,13 @@ public class CollisionChecker {
         gp.player.solidArea.x = gp.player.worldX + gp.player.solidArea.x;
         gp.player.solidArea.y = gp.player.worldY + gp.player.solidArea.y;
 
-        switch (entity.direction) {
-            case UP:
-                entity.solidArea.y -= entity.speed;
-                break;
-            case DOWN:
-                entity.solidArea.y += entity.speed;
-                break;
-            case LEFT:
-                entity.solidArea.x -= entity.speed;
-                break;
-            case RIGHT:
-                entity.solidArea.x += entity.speed;
-                break;
+        if (anticipateMovement) {
+            switch (entity.direction) {
+                case UP -> entity.solidArea.y -= entity.speed;
+                case DOWN -> entity.solidArea.y += entity.speed;
+                case LEFT -> entity.solidArea.x -= entity.speed;
+                case RIGHT -> entity.solidArea.x += entity.speed;
+            }
         }
         if (entity.solidArea.intersects(gp.player.solidArea)) {
             entity.collisionOn = true;

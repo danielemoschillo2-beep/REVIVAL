@@ -32,23 +32,37 @@ public final class Variable {
     public static int ROOM_GRID_X = 0;
     public static int ROOM_GRID_Y = 0;
 
+    // Bilanciamento provvisorio del primo tipo di nemico
+    public static boolean ENABLE_COMBAT_ENEMIES = true;
+    public static int MIN_ENEMIES_PER_COMBAT_ROOM = 1;
+    public static int MAX_ENEMIES_PER_COMBAT_ROOM = 3;
+    public static int MIN_ENEMY_DISTANCE_FROM_ENTRANCE = 3;
+    public static int BASIC_ENEMY_SIZE = 32;
+    public static int BASIC_ENEMY_LIFE = 1;
+    public static int BASIC_ENEMY_ATTACK = 2;
+    public static int BASIC_ENEMY_DEFENSE = 0;
+    public static int BASIC_ENEMY_SPEED = 2;
+    public static int ENEMY_MIN_SEPARATION = 12;
+    public static int BASIC_ENEMY_DETECTION_RANGE = 300;
+    public static int BASIC_ENEMY_MOVE_FRAMES = 90;
+    public static int BASIC_ENEMY_PAUSE_FRAMES = 30;
+
     // Proiettili: valori predisposti per la fase dedicata agli spari
     public static float PROJECTILE_SIZE = 16F;
-    public static float PROJECTILE_SPEED = 6F;
-    public static float PROJECTILE_RANGE = 260F;
+    public static float PROJECTILE_SPEED = 4.5F;
+    public static float PROJECTILE_RANGE = 200F;
+    public static float PROJECTILE_WAVE_AMPLITUDE = 2.5F;
+    public static float PROJECTILE_ARC_HEIGHT = 8F;
 
     // Statistiche iniziali del giocatore
     public static int PLAYER_START_SPEED = 4;
     public static int PLAYER_MAX_LIFE = 6;
-    public static int PLAYER_START_LEVEL = 1;
     public static int PLAYER_STRENGTH = 1;
     public static int PLAYER_DEXTERITY = 1;
-    public static int PLAYER_START_EXP = 0;
-    public static int PLAYER_NEXT_LEVEL_EXP = 5;
     public static int PLAYER_START_COINS = 0;
     public static float PLAYER_FIRE_RATE = 3F;
-    public static float PLAYER_DAMAGE = 3.5F;
-    public static float PLAYER_RANGE = PROJECTILE_RANGE / 10F;
+    public static float PLAYER_DAMAGE = 1F;
+    public static float PLAYER_RANGE = PROJECTILE_RANGE;
     public static float PLAYER_FIRE_SPEED = PROJECTILE_SPEED;
 
     public static void resetRandom(long seed) {

@@ -29,7 +29,9 @@ public final class RoomContent {
             Entity entity = iterator.next();
             if (entity.alive) {
                 entity.update();
-            } else {
+            }
+            // Un proiettile può esaurirsi durante update e viene rimosso nello stesso frame.
+            if (!entity.alive) {
                 iterator.remove();
             }
         }
@@ -37,6 +39,10 @@ public final class RoomContent {
 
     public boolean hasLivingEnemies() {
         return enemies.stream().anyMatch(enemy -> enemy.alive);
+    }
+
+    public long getLivingEnemyCount() {
+        return enemies.stream().filter(enemy -> enemy.alive).count();
     }
 
     public void appendEntitiesTo(List<Entity> destination) {
@@ -75,6 +81,10 @@ public final class RoomContent {
 
     public void clearEnemies() {
         enemies.clear();
+    }
+
+    public void clearProjectiles() {
+        projectiles.clear();
     }
 
     public List<Entity> getObjects() {

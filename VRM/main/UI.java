@@ -326,8 +326,6 @@ public class UI {
         final int equipmentGap = 10;
 
         // Nomi
-        g2.drawString("Level", textX, textY);
-        textY += lineHeight;
         g2.drawString("Life", textX, textY);
         textY += lineHeight;
         g2.drawString("Strength", textX, textY);
@@ -337,10 +335,6 @@ public class UI {
         g2.drawString("Attack", textX, textY);
         textY += lineHeight;
         g2.drawString("Defence", textX, textY);
-        textY += lineHeight;
-        g2.drawString("Exp", textX, textY);
-        textY += lineHeight;
-        g2.drawString("Next Level", textX, textY);
         textY += lineHeight;
         g2.drawString("Coin", textX, textY);
         textY += lineHeight + equipmentGap;
@@ -354,11 +348,6 @@ public class UI {
         // Reset textY
         textY = frameY + gp.tileSize;
         String value;
-
-        value = String.valueOf(gp.player.level);
-        textX = getXforAlignToRightText(value, tailX);
-        g2.drawString(value, textX, textY);
-        textY += lineHeight;
 
         value = String.valueOf(gp.player.life + "/" + gp.player.maxLife);
         textX = getXforAlignToRightText(value, tailX);
@@ -381,16 +370,6 @@ public class UI {
         textY += lineHeight;
 
         value = String.valueOf(gp.player.defense);
-        textX = getXforAlignToRightText(value, tailX);
-        g2.drawString(value, textX, textY);
-        textY += lineHeight;
-
-        value = String.valueOf(gp.player.exp);
-        textX = getXforAlignToRightText(value, tailX);
-        g2.drawString(value, textX, textY);
-        textY += lineHeight;
-
-        value = String.valueOf(gp.player.nextLevelExp);
         textX = getXforAlignToRightText(value, tailX);
         g2.drawString(value, textX, textY);
         textY += lineHeight;

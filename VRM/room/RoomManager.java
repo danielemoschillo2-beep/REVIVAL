@@ -27,6 +27,7 @@ public class RoomManager {
                 ? Variable.SEED
                 : Variable.MAP_TEST_SEED;
         dungeon = new DungeonGenerator().generate(generationSeed);
+        new RoomContentGenerator(gp).populate(dungeon);
         currentFloorIndex = 0;
         currentRoom = getCurrentFloor().getRoomMap().getStartRoom();
         gp.entityManager.useRoomContent(currentRoom.getContent());
@@ -64,6 +65,7 @@ public class RoomManager {
     }
 
     private void enterRoom(Player player, Room destination, DoorDirection entrance) {
+        currentRoom.getContent().clearProjectiles();
         currentRoom = destination;
         gp.entityManager.useRoomContent(currentRoom.getContent());
         revealCurrentRoomAndNeighbours();
@@ -173,6 +175,7 @@ public class RoomManager {
         }
 
         getCurrentFloor().setState(FloorState.COMPLETED);
+        currentRoom.getContent().clearProjectiles();
         currentFloorIndex++;
         getCurrentFloor().setState(FloorState.ACTIVE);
         currentRoom = getCurrentFloor().getRoomMap().getStartRoom();

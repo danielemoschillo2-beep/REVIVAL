@@ -28,6 +28,12 @@ public class Player extends Entity {
     public boolean attackCanceled = false;
     public ArrayList<Entity> inventory = new ArrayList<>();
     public final int maxInventorySize = Constants.INVENTORY_CAPACITY;
+    private float projectileDamage;
+    private float projectileSpeed;
+    private float projectileRange;
+    private float fireRate;
+    private int projectileSize;
+    private int shotCooldown;
 
     public Player(GamePanel gp, KeyHandler keyHandler) {
 
@@ -65,16 +71,18 @@ public class Player extends Entity {
         // Stato del player
         maxLife = Variable.PLAYER_MAX_LIFE;
         life = maxLife;
-        level = Variable.PLAYER_START_LEVEL;
         strength = Variable.PLAYER_STRENGTH; // più sei forte più danno fai
         dexterity = Variable.PLAYER_DEXTERITY; // più alto meno difesa
-        exp = Variable.PLAYER_START_EXP;
-        nextLevelExp = Variable.PLAYER_NEXT_LEVEL_EXP;
         coin = Variable.PLAYER_START_COINS;
         currentWeapon = new OBJ_Sword_Normal(gp);
         currentShield = new OBJ_Shield_Wood(gp);
         attack = getAttack();
         defense = getDefence();
+        projectileDamage = Variable.PLAYER_DAMAGE;
+        projectileSpeed = Variable.PLAYER_FIRE_SPEED;
+        projectileRange = Variable.PLAYER_RANGE;
+        fireRate = Variable.PLAYER_FIRE_RATE;
+        projectileSize = Math.round(Variable.PROJECTILE_SIZE);
     }
 
     public void setItems() {
@@ -120,6 +128,8 @@ public class Player extends Entity {
     }
 
     public void update() {
+
+        updateShooting();
 
         if (attacking == true) {
 
@@ -204,6 +214,48 @@ public class Player extends Entity {
             }
         }
 
+    }
+
+    private void updateShooting() {
+        if (shotCooldown > 0) {
+            shotCooldown--;
+        }
+
+        Direction shotDirection = keyHandler.getShootDirection();
+        if (shotDirection == null || shotCooldown > 0) {
+            return;
+        }
+
+        Projectile projectile = new Projectile(
+                gp, this, shotDirection,
+                Math.max(1, Math.round(projectileDamage)),
+                Math.max(1, projectileSize),
+                Math.max(1F, projectileSpeed),
+                Math.max(1F, projectileRange));
+        gp.entityManager.addProjectile(projectile);
+        shotCooldown = Math.max(1,
+                Math.round(Variable.TARGET_FPS / Math.max(0.1F, fireRate)));
+    }
+
+    // Gli oggetti potranno modificare queste statistiche senza conoscere Projectile.
+    public void addProjectileDamage(float amount) {
+        projectileDamage = Math.max(0F, projectileDamage + amount);
+    }
+
+    public void addProjectileSpeed(float amount) {
+        projectileSpeed = Math.max(1F, projectileSpeed + amount);
+    }
+
+    public void addProjectileRange(float amount) {
+        projectileRange = Math.max(1F, projectileRange + amount);
+    }
+
+    public void addFireRate(float amount) {
+        fireRate = Math.max(0.1F, fireRate + amount);
+    }
+
+    public void addProjectileSize(int amount) {
+        projectileSize = Math.max(1, projectileSize + amount);
     }
 
     public void attacking() {
@@ -292,13 +344,18 @@ public class Player extends Entity {
 
     public void damageMonster(Entity monster) {
 
+        damageMonster(monster, attack);
+    }
+
+    public void damageMonster(Entity monster, int damageValue) {
+
         if (monster != null) {
 
             if (monster.invincible == false) {
 
                 gp.playSE(6);
 
-                int damage = attack - monster.defense;
+                int damage = damageValue - monster.defense;
                 if (damage < 0) {
                     damage = 0;
                 }
@@ -310,31 +367,10 @@ public class Player extends Entity {
                 if (monster.life <= 0) {
                     monster.dying = true;
                     gp.ui.addMessage("Kill the " + monster.name + "!");
-                    exp += monster.exp;
-                    checkLevelUp();
                 }
             }
         }
 
-    }
-
-    public void checkLevelUp() {
-        if (exp >= nextLevelExp) {
-
-            level++;
-            nextLevelExp = nextLevelExp * 2;
-            maxLife += 2;
-            strength++;
-            dexterity++;
-            attack = getAttack();
-            defense = getDefence();
-
-            gp.playSE(8);
-            gp.gameState = gp.dialogueState;
-            gp.ui.currentDialogue = "LIVELLO " + level + " ADESSO\n"
-                    + " Ti senti decisamente più forte";
-
-        }
     }
 
     public void draw(Graphics2D g2) {

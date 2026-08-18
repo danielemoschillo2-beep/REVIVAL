@@ -29,27 +29,37 @@ public class Sound {
 
     public void setFile(int i) {
 
+        clip = null;
+        if (i < 0 || i >= soundURL.length || soundURL[i] == null) {
+            return;
+        }
         try {
             AudioInputStream ais = AudioSystem.getAudioInputStream(soundURL[i]);
             clip = AudioSystem.getClip();
             clip.open(ais);
 
         } catch (Exception e) {
-            e.printStackTrace();
+            System.err.println("Audio non disponibile: " + e.getMessage());
         }
 
     }
 
     public void play() {
-        clip.start();
+        if (clip != null) {
+            clip.start();
+        }
     }
 
     public void loop() {
-        clip.loop(Clip.LOOP_CONTINUOUSLY);
+        if (clip != null) {
+            clip.loop(Clip.LOOP_CONTINUOUSLY);
+        }
     }
 
     public void stop() {
-        clip.stop();
+        if (clip != null) {
+            clip.stop();
+        }
     }
 
 }

@@ -301,6 +301,8 @@ public class GamePanel extends JPanel implements Runnable {
                     debugX, debugY + debugLineHeight * 6);
             g2.drawString("Seed partita: " + getDungeon().getRunSeed(),
                     debugX, debugY + debugLineHeight * 7);
+            g2.drawString("Nemici vivi: " + debugRoom.getContent().getLivingEnemyCount(),
+                    debugX, debugY + debugLineHeight * 8);
         }
 
     }

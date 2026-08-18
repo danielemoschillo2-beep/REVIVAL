@@ -7,7 +7,11 @@ public final class EntityEnums {
     }
 
     public enum EntityType {
-        PLAYER, NPC, MONSTER, OBJECT
+        PLAYER, NPC, MONSTER, OBJECT, PROJECTILE
+    }
+
+    public enum EnemyState {
+        IDLE, CHASING, PAUSED
     }
 
     private EntityEnums() {
