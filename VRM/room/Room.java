@@ -5,6 +5,7 @@ import VRM.room.RoomEnums.DoorDirection;
 import VRM.room.RoomEnums.DoorState;
 import VRM.room.RoomEnums.RoomState;
 import VRM.room.RoomEnums.RoomType;
+import VRM.room.RoomEnums.RoomVisibility;
 
 import java.util.Collections;
 import java.util.EnumMap;
@@ -21,7 +22,9 @@ public class Room {
     private final RoomGeometry geometry;
     private final int textureType;
     private final int groundTextureNumber;
+    private final RoomContent content;
     private RoomState state;
+    private RoomVisibility visibility;
     private final EnumSet<DoorDirection> doors = EnumSet.noneOf(DoorDirection.class);
     private final EnumMap<DoorDirection, Room> connections = new EnumMap<>(DoorDirection.class);
     // Mantiene separato lo stato della porta dalla stanza a cui è collegata.
@@ -56,7 +59,9 @@ public class Room {
         this.geometry = geometry;
         this.textureType = textureType;
         this.groundTextureNumber = groundTextureNumber;
+        content = new RoomContent();
         state = RoomState.UNEXPLORED;
+        visibility = RoomVisibility.HIDDEN;
     }
 
     public void addDoor(DoorDirection direction) {
@@ -141,6 +146,10 @@ public class Room {
         return groundTextureNumber;
     }
 
+    public RoomContent getContent() {
+        return content;
+    }
+
     public RoomState getState() {
         return state;
     }
@@ -150,6 +159,17 @@ public class Room {
             throw new IllegalArgumentException("Lo stato della stanza non può essere null");
         }
         this.state = state;
+    }
+
+    public RoomVisibility getVisibility() {
+        return visibility;
+    }
+
+    public void setVisibility(RoomVisibility visibility) {
+        if (visibility == null) {
+            throw new IllegalArgumentException("La visibilità della stanza non può essere null");
+        }
+        this.visibility = visibility;
     }
 
     public Set<DoorDirection> getDoors() {
@@ -162,5 +182,14 @@ public class Room {
 
     public Map<DoorDirection, DoorState> getDoorStates() {
         return Collections.unmodifiableMap(doorStates);
+    }
+
+    public void setAllDoorsState(DoorState doorState) {
+        if (doorState == null) {
+            throw new IllegalArgumentException("Lo stato delle porte non può essere null");
+        }
+        for (DoorDirection direction : doors) {
+            doorStates.put(direction, doorState);
+        }
     }
 }

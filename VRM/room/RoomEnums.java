@@ -10,6 +10,10 @@ public final class RoomEnums {
         UNEXPLORED, ACTIVE, COMPLETED
     }
 
+    public enum RoomVisibility {
+        HIDDEN, DISCOVERED, VISITED
+    }
+
     public enum DoorState {
         OPEN, CLOSED, LOCKED
     }

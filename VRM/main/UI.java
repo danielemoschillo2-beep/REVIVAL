@@ -13,6 +13,7 @@ import VRM.entity.Entity;
 import VRM.oggetti.OBJ_Heart;
 import VRM.room.Room;
 import VRM.room.RoomEnums.RoomType;
+import VRM.room.RoomEnums.RoomVisibility;
 
 public class UI {
 
@@ -139,9 +140,15 @@ public class UI {
         // Le connessioni vengono disegnate prima dei rettangoli delle stanze.
         g2.setColor(new Color(115, 115, 115));
         for (Room room : gp.getRoomMap().getRooms()) {
+            if (room.getVisibility() == RoomVisibility.HIDDEN) {
+                continue;
+            }
             int centerX = minimapX(room, minX, originX) + Constants.MINIMAP_ROOM_WIDTH / 2;
             int centerY = minimapY(room, minY, originY) + Constants.MINIMAP_ROOM_HEIGHT / 2;
             for (Room connected : room.getConnections().values()) {
+                if (connected.getVisibility() == RoomVisibility.HIDDEN) {
+                    continue;
+                }
                 int connectedX = minimapX(connected, minX, originX)
                         + Constants.MINIMAP_ROOM_WIDTH / 2;
                 int connectedY = minimapY(connected, minY, originY)
@@ -151,9 +158,14 @@ public class UI {
         }
 
         for (Room room : gp.getRoomMap().getRooms()) {
+            if (room.getVisibility() == RoomVisibility.HIDDEN) {
+                continue;
+            }
             int roomX = minimapX(room, minX, originX);
             int roomY = minimapY(room, minY, originY);
-            g2.setColor(getMinimapColor(room.getType()));
+            g2.setColor(room.getVisibility() == RoomVisibility.DISCOVERED
+                    ? new Color(85, 85, 85)
+                    : getMinimapColor(room.getType()));
             g2.fillRect(roomX, roomY, Constants.MINIMAP_ROOM_WIDTH, Constants.MINIMAP_ROOM_HEIGHT);
 
             if (room == gp.getCurrentRoom()) {

@@ -86,9 +86,7 @@ public class GamePanel extends JPanel implements Runnable {
 
     public void setupGame() { // lo chiamiamo prima che il gameThred cominci
 
-        entityManager.clearObjects();
-        entityManager.clearNpcs();
-        entityManager.clearMonsters();
+        entityManager.clearCurrentRoomContent();
         gameState = titleState;
 
     }
@@ -121,11 +119,7 @@ public class GamePanel extends JPanel implements Runnable {
 
     public void debugAdvanceFloor() {
         // Comando temporaneo: il passaggio definitivo sarà attivato dal boss.
-        if (roomManager.advanceToNextFloor(player)) {
-            entityManager.clearObjects();
-            entityManager.clearNpcs();
-            entityManager.clearMonsters();
-        }
+        roomManager.advanceToNextFloor(player);
     }
 
     public int getRoomOffsetX() {
@@ -187,9 +181,8 @@ public class GamePanel extends JPanel implements Runnable {
 
             // giocatore
             player.update();
-            roomManager.update(player);
-
             entityManager.update();
+            roomManager.update(player);
         }
 
         if (gameState == pauseState) {
@@ -299,7 +292,8 @@ public class GamePanel extends JPanel implements Runnable {
             g2.drawString("Stanza: " + debugRoom.getId() + " - " + debugRoom.getType(),
                     debugX, debugY + debugLineHeight * 4);
             g2.drawString("Griglia: " + debugRoom.getMapX() + ", " + debugRoom.getMapY()
-                    + " | Stato: " + debugRoom.getState(),
+                    + " | Stato: " + debugRoom.getState()
+                    + " | Visibilità: " + debugRoom.getVisibility(),
                     debugX, debugY + debugLineHeight * 5);
             g2.drawString("Piano: " + getCurrentFloor().getFloorNumber()
                     + "/" + Constants.NUM_FLOORS

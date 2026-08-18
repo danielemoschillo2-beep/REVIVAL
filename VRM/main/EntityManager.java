@@ -1,82 +1,75 @@
 package VRM.main;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Iterator;
 import java.util.List;
 
 import VRM.entity.Entity;
+import VRM.room.RoomContent;
 
-/**
- * Conserva e aggiorna le entità dinamiche presenti nel mondo di gioco.
- * Il rendering resta responsabilità di GamePanel.
- */
+/** Gestisce esclusivamente il contenuto della stanza attualmente visualizzata. */
 public class EntityManager {
 
-    private final List<Entity> objects = new ArrayList<>();
-    private final List<Entity> npcs = new ArrayList<>();
-    private final List<Entity> monsters = new ArrayList<>();
+    private RoomContent currentContent = new RoomContent();
 
-    private final List<Entity> objectsView = Collections.unmodifiableList(objects);
-    private final List<Entity> npcsView = Collections.unmodifiableList(npcs);
-    private final List<Entity> monstersView = Collections.unmodifiableList(monsters);
+    public void useRoomContent(RoomContent roomContent) {
+        if (roomContent == null) {
+            throw new IllegalArgumentException("Il contenuto della stanza non può essere null");
+        }
+        currentContent = roomContent;
+    }
 
     public List<Entity> getObjects() {
-        return objectsView;
+        return currentContent.getObjects();
     }
 
     public List<Entity> getNpcs() {
-        return npcsView;
+        return currentContent.getNpcs();
     }
 
     public List<Entity> getMonsters() {
-        return monstersView;
+        return currentContent.getEnemies();
+    }
+
+    public List<Entity> getProjectiles() {
+        return currentContent.getProjectiles();
     }
 
     public void addObject(Entity object) {
-        objects.add(object);
+        currentContent.addObject(object);
     }
 
     public void addNpc(Entity npc) {
-        npcs.add(npc);
+        currentContent.addNpc(npc);
     }
 
     public void addMonster(Entity monster) {
-        monsters.add(monster);
+        currentContent.addEnemy(monster);
+    }
+
+    public void addProjectile(Entity projectile) {
+        currentContent.addProjectile(projectile);
     }
 
     public void clearObjects() {
-        objects.clear();
+        currentContent.clearObjects();
     }
 
     public void clearNpcs() {
-        npcs.clear();
+        currentContent.clearNpcs();
     }
 
     public void clearMonsters() {
-        monsters.clear();
+        currentContent.clearEnemies();
+    }
+
+    public void clearCurrentRoomContent() {
+        currentContent.clear();
     }
 
     public void update() {
-        for (Entity npc : npcs) {
-            npc.update();
-        }
-
-        Iterator<Entity> monsterIterator = monsters.iterator();
-        while (monsterIterator.hasNext()) {
-            Entity monster = monsterIterator.next();
-
-            if (monster.alive) {
-                monster.update();
-            } else {
-                monsterIterator.remove();
-            }
-        }
+        currentContent.update();
     }
 
     public void appendEntitiesTo(List<Entity> destination) {
-        destination.addAll(npcs);
-        destination.addAll(objects);
-        destination.addAll(monsters);
+        currentContent.appendEntitiesTo(destination);
     }
 }

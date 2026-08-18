@@ -10,6 +10,8 @@ import VRM.room.RoomEnums.DoorDirection;
 import VRM.room.RoomEnums.DoorState;
 import VRM.room.RoomEnums.FloorState;
 import VRM.room.RoomEnums.RoomState;
+import VRM.room.RoomEnums.RoomType;
+import VRM.room.RoomEnums.RoomVisibility;
 
 public class RoomManager {
 
@@ -27,11 +29,15 @@ public class RoomManager {
         dungeon = new DungeonGenerator().generate(generationSeed);
         currentFloorIndex = 0;
         currentRoom = getCurrentFloor().getRoomMap().getStartRoom();
+        gp.entityManager.useRoomContent(currentRoom.getContent());
         currentRoom.setState(RoomState.ACTIVE);
+        revealCurrentRoomAndNeighbours();
         updateRuntimeCoordinates();
     }
 
     public void update(Player player) {
+        completeCombatIfCleared();
+
         // La transizione è possibile solo attraverso una porta aperta e collegata.
         for (DoorDirection direction : currentRoom.getDoors()) {
             if (currentRoom.getDoorState(direction) != DoorState.OPEN) {
@@ -59,11 +65,58 @@ public class RoomManager {
 
     private void enterRoom(Player player, Room destination, DoorDirection entrance) {
         currentRoom = destination;
-        if (currentRoom.getState() == RoomState.UNEXPLORED) {
-            currentRoom.setState(RoomState.ACTIVE);
-        }
+        gp.entityManager.useRoomContent(currentRoom.getContent());
+        revealCurrentRoomAndNeighbours();
+        activateCurrentRoom();
         updateRuntimeCoordinates();
         placePlayerInsideRoom(player, entrance);
+    }
+
+    private void activateCurrentRoom() {
+        if (currentRoom.getState() == RoomState.COMPLETED) {
+            currentRoom.setAllDoorsState(DoorState.OPEN);
+            return;
+        }
+
+        currentRoom.setState(RoomState.ACTIVE);
+        if (!isCombatRoom(currentRoom)) {
+            return;
+        }
+
+        currentRoom.getContent().activate();
+        if (currentRoom.getContent().hasLivingEnemies()) {
+            currentRoom.setAllDoorsState(DoorState.CLOSED);
+        } else {
+            completeCurrentRoom();
+        }
+    }
+
+    private void completeCombatIfCleared() {
+        if (isCombatRoom(currentRoom)
+                && currentRoom.getState() == RoomState.ACTIVE
+                && currentRoom.getContent().isActivated()
+                && !currentRoom.getContent().hasLivingEnemies()) {
+            completeCurrentRoom();
+        }
+    }
+
+    private void completeCurrentRoom() {
+        currentRoom.setState(RoomState.COMPLETED);
+        currentRoom.setAllDoorsState(DoorState.OPEN);
+    }
+
+    private boolean isCombatRoom(Room room) {
+        return room.getType() == RoomType.COMBAT || room.getType() == RoomType.BOSS;
+    }
+
+    private void revealCurrentRoomAndNeighbours() {
+        // La stanza visitata rivela soltanto i collegamenti immediatamente adiacenti.
+        currentRoom.setVisibility(RoomVisibility.VISITED);
+        for (Room connectedRoom : currentRoom.getConnections().values()) {
+            if (connectedRoom.getVisibility() == RoomVisibility.HIDDEN) {
+                connectedRoom.setVisibility(RoomVisibility.DISCOVERED);
+            }
+        }
     }
 
     private void placePlayerInsideRoom(Player player, DoorDirection entrance) {
@@ -123,7 +176,9 @@ public class RoomManager {
         currentFloorIndex++;
         getCurrentFloor().setState(FloorState.ACTIVE);
         currentRoom = getCurrentFloor().getRoomMap().getStartRoom();
+        gp.entityManager.useRoomContent(currentRoom.getContent());
         currentRoom.setState(RoomState.ACTIVE);
+        revealCurrentRoomAndNeighbours();
         updateRuntimeCoordinates();
         placePlayerAtRoomCenter(player);
         return true;
