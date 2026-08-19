@@ -48,9 +48,8 @@ public abstract class Enemy extends Entity {
 
     private void damagePlayerOnContact(boolean contactPlayer) {
         // Durante la morte il nemico non può più danneggiare il giocatore.
-        if (!dying && contactPlayer && !gp.player.invincible) {
-            gp.player.life -= Math.max(0, attack - gp.player.defense);
-            gp.player.invincible = true;
+        if (!dying && contactPlayer) {
+            gp.player.receiveDamage(attack);
         }
     }
 

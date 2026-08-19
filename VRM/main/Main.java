@@ -9,7 +9,7 @@ public class Main {
         JFrame window = new JFrame();
         window.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         window.setResizable(true);
-        window.setTitle("TRY");
+        window.setTitle("Revival");
 
         GamePanel gamePanel = new GamePanel();
         FullscreenManager fullscreenManager = new FullscreenManager(window, gamePanel);

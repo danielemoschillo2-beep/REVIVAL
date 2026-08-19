@@ -6,6 +6,7 @@ import java.util.Iterator;
 import java.util.List;
 
 import VRM.entity.Entity;
+import VRM.item.ShopOffer;
 
 public final class RoomContent {
 
@@ -13,6 +14,7 @@ public final class RoomContent {
     private final List<Entity> npcs = new ArrayList<>();
     private final List<Entity> enemies = new ArrayList<>();
     private final List<Entity> projectiles = new ArrayList<>();
+    private final List<ShopOffer> shopOffers = new ArrayList<>();
     private Entity reward;
     private boolean activated;
 
@@ -50,6 +52,7 @@ public final class RoomContent {
         destination.addAll(objects);
         destination.addAll(enemies);
         destination.addAll(projectiles);
+        destination.addAll(shopOffers.stream().filter(offer -> !offer.isSold()).toList());
         if (reward != null) {
             destination.add(reward);
         }
@@ -69,6 +72,17 @@ public final class RoomContent {
 
     public void addProjectile(Entity projectile) {
         projectiles.add(requireEntity(projectile));
+    }
+
+    public void addShopOffer(ShopOffer offer) {
+        if (offer == null) {
+            throw new IllegalArgumentException("L'offerta non può essere null");
+        }
+        shopOffers.add(offer);
+    }
+
+    public void removeShopOffer(ShopOffer offer) {
+        shopOffers.remove(offer);
     }
 
     public void clearObjects() {
@@ -103,8 +117,18 @@ public final class RoomContent {
         return Collections.unmodifiableList(projectiles);
     }
 
+    public List<ShopOffer> getShopOffers() {
+        return Collections.unmodifiableList(shopOffers);
+    }
+
     public Entity getReward() {
         return reward;
+    }
+
+    public Entity takeReward() {
+        Entity collectedReward = reward;
+        reward = null;
+        return collectedReward;
     }
 
     public void setReward(Entity reward) {
@@ -124,6 +148,7 @@ public final class RoomContent {
         npcs.clear();
         enemies.clear();
         projectiles.clear();
+        shopOffers.clear();
         reward = null;
         activated = false;
     }

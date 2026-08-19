@@ -3,6 +3,7 @@ package VRM.main;
 import java.util.List;
 
 import VRM.entity.Entity;
+import VRM.item.ShopOffer;
 import VRM.room.RoomContent;
 
 /** Gestisce esclusivamente il contenuto della stanza attualmente visualizzata. */
@@ -31,6 +32,22 @@ public class EntityManager {
 
     public List<Entity> getProjectiles() {
         return currentContent.getProjectiles();
+    }
+
+    public Entity getReward() {
+        return currentContent.getReward();
+    }
+
+    public Entity takeReward() {
+        return currentContent.takeReward();
+    }
+
+    public List<ShopOffer> getShopOffers() {
+        return currentContent.getShopOffers();
+    }
+
+    public void removeShopOffer(ShopOffer offer) {
+        currentContent.removeShopOffer(offer);
     }
 
     public void addObject(Entity object) {

@@ -1,16 +1,20 @@
 package VRM.main;
 
+import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Font;
+import java.awt.GradientPaint;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 
 import VRM.config.Constants;
 import VRM.config.Variable;
-import VRM.entity.Entity;
-import VRM.oggetti.OBJ_Heart;
+import VRM.entity.BossEnemy;
+import VRM.entity.FloorExit;
+import VRM.item.Item;
+import VRM.item.ShopOffer;
 import VRM.room.Room;
 import VRM.room.RoomEnums.RoomType;
 import VRM.room.RoomEnums.RoomVisibility;
@@ -30,6 +34,8 @@ public class UI {
     public int commandNum = 0;
     public int slotCol = 0;
     public int slotRow = 0;
+    private ShopOffer displayedShopOffer;
+    private float shopTooltipProgress;
 
     public UI(GamePanel gp) {
         this.gp = gp;
@@ -39,10 +45,12 @@ public class UI {
 
         // HUB OGGETTI
 
-        Entity heart = new OBJ_Heart(gp);
-        heart_full = heart.image;
-        heart_half = heart.image2;
-        heart_blank = heart.image3;
+        heart_full = gp.resourceLoader.loadImage(
+                "/VRM/res/oggetti/heart_full.png", gp.tileSize, gp.tileSize);
+        heart_half = gp.resourceLoader.loadImage(
+                "/VRM/res/oggetti/heart_half.png", gp.tileSize, gp.tileSize);
+        heart_blank = gp.resourceLoader.loadImage(
+                "/VRM/res/oggetti/heart_blank.png", gp.tileSize, gp.tileSize);
     }
 
     public void addMessage(String text) {
@@ -70,12 +78,16 @@ public class UI {
         // Play State
         if (gp.gameState == gp.playState) {
             drawPlayerLife();
+            drawRunStatus();
             drawMinimap();
+            drawBossHealth();
             drawMessage();
+            drawShopTooltip();
         }
         // Pausa
         if (gp.gameState == gp.pauseState) {
             drawPlayerLife();
+            drawRunStatus();
             drawMinimap();
             drawPauseScreen();
         }
@@ -88,6 +100,165 @@ public class UI {
         if (gp.gameState == gp.characterState) {
             drawCharacterScreen();
             drawInventory();
+        }
+    }
+
+    private void drawBossHealth() {
+        if (gp.getCurrentRoom().getType() != RoomType.BOSS) {
+            return;
+        }
+
+        BossEnemy boss = gp.entityManager.getMonsters().stream()
+                .filter(entity -> entity instanceof BossEnemy && entity.alive)
+                .map(entity -> (BossEnemy) entity)
+                .findFirst()
+                .orElse(null);
+        if (boss == null) {
+            return;
+        }
+
+        int barWidth = 400;
+        int barHeight = 14;
+        int x = (gp.logicalWidth - barWidth) / 2;
+        int y = gp.logicalHeight - 42;
+        int lifeWidth = Math.round(barWidth * Math.max(0F, (float) boss.life / boss.maxLife));
+
+        g2.setFont(g2.getFont().deriveFont(Font.BOLD, 15F));
+        g2.setColor(new Color(235, 225, 215));
+        g2.drawString(boss.name, x, y - 6);
+        g2.setColor(new Color(25, 20, 28, 220));
+        g2.fillRoundRect(x, y, barWidth, barHeight, 8, 8);
+        g2.setColor(new Color(165, 45, 65));
+        g2.fillRoundRect(x, y, lifeWidth, barHeight, 8, 8);
+        g2.setColor(new Color(235, 210, 195));
+        g2.drawRoundRect(x, y, barWidth, barHeight, 8, 8);
+    }
+
+    private void drawShopTooltip() {
+        ShopOffer nearestOffer = findNearestShopOffer();
+        float animationSpeed = Math.max(0.01F, Variable.SHOP_TOOLTIP_ANIMATION_SPEED);
+
+        if (nearestOffer != null) {
+            displayedShopOffer = nearestOffer;
+            shopTooltipProgress = Math.min(1F, shopTooltipProgress + animationSpeed);
+        } else {
+            shopTooltipProgress = Math.max(0F, shopTooltipProgress - animationSpeed);
+            if (shopTooltipProgress == 0F) {
+                displayedShopOffer = null;
+            }
+        }
+
+        if (displayedShopOffer == null || shopTooltipProgress <= 0F) {
+            return;
+        }
+
+        int fullWidth = 300;
+        int fullHeight = 150;
+        int offerCenterX = displayedShopOffer.worldX
+                + displayedShopOffer.solidArea.width / 2;
+        int fullX = Math.max(12, Math.min(
+                gp.logicalWidth - fullWidth - 12, offerCenterX - fullWidth / 2));
+        int fullY = Math.max(82, displayedShopOffer.worldY - fullHeight - 18);
+        float easedProgress = 1F
+                - (float) Math.pow(1F - shopTooltipProgress, 3);
+        int width = Math.max(20, Math.round(fullWidth * easedProgress));
+        int height = Math.max(14, Math.round(fullHeight * easedProgress));
+        int x = fullX + (fullWidth - width) / 2;
+        int y = fullY + fullHeight - height;
+
+        g2.setComposite(AlphaComposite.getInstance(
+                AlphaComposite.SRC_OVER, Math.min(0.96F, shopTooltipProgress)));
+        g2.setColor(new Color(18, 17, 25));
+        g2.fillRoundRect(x, y, width, height, 18, 18);
+        g2.setColor(new Color(238, 218, 175));
+        g2.setStroke(new BasicStroke(2F));
+        g2.drawRoundRect(x, y, width, height, 18, 18);
+
+        if (shopTooltipProgress > 0.72F) {
+            drawShopTooltipText(fullX, fullY, fullWidth, displayedShopOffer);
+        }
+        g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1F));
+        g2.setStroke(new BasicStroke(1F));
+    }
+
+    private ShopOffer findNearestShopOffer() {
+        if (gp.getCurrentRoom().getType() != RoomType.SHOP) {
+            return null;
+        }
+
+        int playerCenterX = gp.player.worldX + gp.player.solidArea.x
+                + gp.player.solidArea.width / 2;
+        int playerCenterY = gp.player.worldY + gp.player.solidArea.y
+                + gp.player.solidArea.height / 2;
+        long maximumDistance = Math.max(0, Variable.SHOP_TOOLTIP_DISTANCE);
+        long maximumSquaredDistance = maximumDistance * maximumDistance;
+        long nearestSquaredDistance = Long.MAX_VALUE;
+        ShopOffer nearest = null;
+
+        for (ShopOffer offer : gp.entityManager.getShopOffers()) {
+            int offerCenterX = offer.worldX + offer.solidArea.width / 2;
+            int offerCenterY = offer.worldY + offer.solidArea.height / 2;
+            long deltaX = offerCenterX - playerCenterX;
+            long deltaY = offerCenterY - playerCenterY;
+            long squaredDistance = deltaX * deltaX + deltaY * deltaY;
+            if (squaredDistance <= maximumSquaredDistance
+                    && squaredDistance < nearestSquaredDistance) {
+                nearest = offer;
+                nearestSquaredDistance = squaredDistance;
+            }
+        }
+        return nearest;
+    }
+
+    private void drawShopTooltipText(int x, int y, int width, ShopOffer offer) {
+        Item item = offer.getItem();
+        int padding = 16;
+        g2.setFont(g2.getFont().deriveFont(Font.BOLD, 20F));
+        g2.setColor(Color.WHITE);
+        g2.drawString(item.getDisplayName(), x + padding, y + 27);
+
+        g2.setFont(g2.getFont().deriveFont(Font.BOLD, 16F));
+        g2.setColor(new Color(115, 215, 155));
+        String bonus = item.getBonusDescription();
+        g2.drawString(bonus, x + padding, y + 51);
+
+        g2.setFont(g2.getFont().deriveFont(Font.PLAIN, 15F));
+        g2.setColor(new Color(205, 200, 205));
+        ArrayList<String> lines = wrapText(
+                item.getItemDescription(), g2.getFontMetrics(), width - padding * 2);
+        int textY = y + 76;
+        for (String line : lines) {
+            g2.drawString(line, x + padding, textY);
+            textY += 18;
+        }
+
+        g2.setFont(g2.getFont().deriveFont(Font.BOLD, 15F));
+        g2.setColor(new Color(245, 200, 65));
+        String price = "Costo: " + offer.getPrice() + " monete";
+        g2.drawString(price, x + (width - g2.getFontMetrics().stringWidth(price)) / 2, y + 117);
+        String action = "INVIO per acquistare";
+        g2.setColor(new Color(235, 225, 210));
+        g2.drawString(action,
+                x + (width - g2.getFontMetrics().stringWidth(action)) / 2, y + 141);
+    }
+
+    private void drawRunStatus() {
+        g2.setFont(g2.getFont().deriveFont(Font.BOLD, 15F));
+        g2.setColor(new Color(235, 230, 220));
+        String status = "PIANO " + gp.getCurrentFloor().getFloorNumber()
+                + "/" + Constants.NUM_FLOORS
+                + "   OGGETTI " + gp.player.getCollectedItems().size()
+                + "   MONETE " + gp.player.coin;
+        g2.drawString(status, gp.tileSize / 2, gp.tileSize + 22);
+
+        if (gp.getCurrentRoom().getType() == RoomType.SHOP) {
+            String shopHint = "Avvicinati a un oggetto e premi INVIO per acquistarlo";
+            g2.setColor(new Color(245, 220, 155));
+            g2.drawString(shopHint, getXforCenteredText(shopHint), gp.logicalHeight - 18);
+        } else if (gp.entityManager.getReward() instanceof FloorExit) {
+            String exitHint = "Avvicinati alla discesa e premi INVIO";
+            g2.setColor(new Color(205, 185, 225));
+            g2.drawString(exitHint, getXforCenteredText(exitHint), gp.logicalHeight - 18);
         }
     }
 
@@ -200,87 +371,91 @@ public class UI {
 
     public void drawMessage() {
 
-        int messageX = gp.tileSize;
-        int messageY = gp.tileSize * 4;
-        g2.setFont(g2.getFont().deriveFont(Font.BOLD, 32F));
+        int messageX = 24;
+        int messageY = 104;
+        g2.setFont(g2.getFont().deriveFont(Font.BOLD, 18F));
 
-        for (int i = 0; i < message.size(); i++) {
+        for (int i = 0; i < message.size();) {
 
             if (message.get(i) != null) {
-
+                int textWidth = g2.getFontMetrics().stringWidth(message.get(i));
+                g2.setColor(new Color(15, 15, 20, 155));
+                g2.fillRoundRect(messageX - 7, messageY - 18,
+                        textWidth + 14, 24, 8, 8);
                 g2.setColor(Color.white);
                 g2.drawString(message.get(i), messageX, messageY);
 
                 int counter = messageCounter.get(i) + 1;
-                messageCounter.set(i, counter); // set il contattore a seconda dell'array
-                messageY += 50;
+                messageCounter.set(i, counter);
+                messageY += 29;
 
-                if (messageCounter.get(i) > 180) {
+                if (messageCounter.get(i) > 120) {
                     message.remove(i);
                     messageCounter.remove(i);
+                    continue;
                 }
             }
+            i++;
 
         }
 
     }
 
     public void drawTitleScreen() {
-
-        g2.setColor(Color.black);
+        g2.setPaint(new GradientPaint(0, 0, new Color(15, 17, 28),
+                0, gp.logicalHeight, new Color(48, 30, 42)));
         g2.fillRect(0, 0, gp.logicalWidth, gp.logicalHeight);
 
-        // Titolo
-        g2.setFont(g2.getFont().deriveFont(Font.BOLD, 80F));
-        String text = "PANICO F REAL";
-        int x = getXforCenteredText(text);
-        int y = gp.tileSize * 3;
-
-        // Ombra
-        g2.setColor(Color.gray);
-        g2.drawString(text, x + 5, y + 5);
-
-        // Testo
-        g2.setColor(Color.white);
-        g2.drawString(text, x, y);
-
-        // Immagine
-        x = gp.logicalWidth / 2 - (gp.tileSize * 2) / 2;
-        y += gp.tileSize * 2;
-        g2.drawImage(gp.player.down1, x, y, gp.tileSize * 2, gp.tileSize * 2, null);
-
-        // MENU
-        g2.setFont(g2.getFont().deriveFont(Font.BOLD, 48F));
-
-        text = "NUOVO GIOCO";
-        x = getXforCenteredText(text);
-        y += gp.tileSize * 3.5;
-        g2.drawString(text, x, y);
-        if (commandNum == 0) {
-            g2.drawString(">", x - gp.tileSize, y);
+        // Segni spezzati provvisori richiamano il tema della liberazione.
+        g2.setColor(new Color(205, 190, 175, 35));
+        g2.setStroke(new BasicStroke(5F));
+        for (int x = 50; x < gp.logicalWidth; x += 110) {
+            g2.drawLine(x, 0, x + 80, gp.logicalHeight);
         }
 
-        text = "CARICA PARTITA";
-        x = getXforCenteredText(text);
-        y += gp.tileSize;
-        g2.drawString(text, x, y);
-        if (commandNum == 1) {
-            g2.drawString(">", x - gp.tileSize, y);
+        g2.setFont(g2.getFont().deriveFont(Font.BOLD, 88F));
+        String title = "REVIVAL";
+        int titleX = getXforCenteredText(title);
+        int titleY = 125;
+        g2.setColor(new Color(5, 7, 14, 180));
+        g2.drawString(title, titleX + 6, titleY + 7);
+        g2.setColor(new Color(238, 225, 210));
+        g2.drawString(title, titleX, titleY);
+
+        g2.setFont(g2.getFont().deriveFont(Font.PLAIN, 19F));
+        String subtitle = "rompere il ciclo, stanza dopo stanza";
+        g2.setColor(new Color(190, 170, 175));
+        g2.drawString(subtitle, getXforCenteredText(subtitle), 158);
+
+        String[] options = { "NUOVA PARTITA", "SEED  ·  PROSSIMAMENTE", "ESCI" };
+        int menuY = 280;
+        for (int index = 0; index < options.length; index++) {
+            boolean selected = commandNum == index;
+            g2.setFont(g2.getFont().deriveFont(selected ? Font.BOLD : Font.PLAIN, 30F));
+            int optionX = getXforCenteredText(options[index]);
+            int optionY = menuY + index * 62;
+            if (selected) {
+                g2.setColor(new Color(130, 70, 88, 150));
+                g2.fillRoundRect(optionX - 30, optionY - 34,
+                        g2.getFontMetrics().stringWidth(options[index]) + 60, 46, 18, 18);
+                g2.setColor(new Color(245, 235, 220));
+            } else {
+                g2.setColor(new Color(165, 155, 160));
+            }
+            g2.drawString(options[index], optionX, optionY);
         }
 
-        text = "ESCI";
-        x = getXforCenteredText(text);
-        y += gp.tileSize;
-        g2.drawString(text, x, y);
-        if (commandNum == 2) {
-            g2.drawString(">", x - gp.tileSize, y);
-        }
+        g2.setFont(g2.getFont().deriveFont(Font.PLAIN, 14F));
+        g2.setColor(new Color(150, 140, 145));
+        String controls = "WASD muovi  ·  FRECCE spara  ·  F11 schermo intero";
+        g2.drawString(controls, getXforCenteredText(controls), gp.logicalHeight - 24);
+        g2.setStroke(new BasicStroke(1F));
     }
 
     public void drawPauseScreen() {
 
         g2.setFont(g2.getFont().deriveFont(Font.BOLD, 80F));
-        String text = "PAUSED";
+        String text = "PAUSA";
         int x = getXforCenteredText(text);
         int y = gp.logicalHeight / 2;
 
@@ -308,143 +483,98 @@ public class UI {
     }
 
     public void drawCharacterScreen() {
-
-        // Creare un quadretto
         final int frameX = gp.tileSize;
         final int frameY = gp.tileSize;
         final int frameWidth = gp.tileSize * 5;
-        final int frameHeight = gp.tileSize * 10;
+        final int frameHeight = gp.tileSize * 8;
         drawSubWindow(frameX, frameY, frameWidth, frameHeight);
 
-        // Testo
-        g2.setColor(Color.white);
-        g2.setFont(g2.getFont().deriveFont(25F));
+        g2.setColor(Color.WHITE);
+        g2.setFont(g2.getFont().deriveFont(Font.BOLD, 26F));
+        g2.drawString("STATISTICHE", frameX + 22, frameY + 42);
 
-        int textX = frameX + 20;
-        int textY = frameY + gp.tileSize;
-        final int lineHeight = 38;
-        final int equipmentGap = 10;
+        String[] labels = {
+                "Vita", "Danno", "Cadenza", "Gittata",
+                "Vel. colpo", "Movimento", "Monete"
+        };
+        String[] values = {
+                gp.player.life + "/" + gp.player.maxLife,
+                formatStat(gp.player.getProjectileDamage()),
+                formatStat(gp.player.getFireRate()),
+                formatStat(gp.player.getProjectileRange()),
+                formatStat(gp.player.getProjectileSpeed()),
+                String.valueOf(gp.player.speed),
+                String.valueOf(gp.player.coin)
+        };
 
-        // Nomi
-        g2.drawString("Life", textX, textY);
-        textY += lineHeight;
-        g2.drawString("Strength", textX, textY);
-        textY += lineHeight;
-        g2.drawString("Dexterity", textX, textY);
-        textY += lineHeight;
-        g2.drawString("Attack", textX, textY);
-        textY += lineHeight;
-        g2.drawString("Defence", textX, textY);
-        textY += lineHeight;
-        g2.drawString("Coin", textX, textY);
-        textY += lineHeight + equipmentGap;
-        g2.drawString("Weapon", textX, textY);
-        textY += lineHeight;
-        g2.drawString("Shield", textX, textY);
-        textY += lineHeight;
-
-        // Valori
-        int tailX = (frameX + frameWidth) - 30;
-        // Reset textY
-        textY = frameY + gp.tileSize;
-        String value;
-
-        value = String.valueOf(gp.player.life + "/" + gp.player.maxLife);
-        textX = getXforAlignToRightText(value, tailX);
-        g2.drawString(value, textX, textY);
-        textY += lineHeight;
-
-        value = String.valueOf(gp.player.strength);
-        textX = getXforAlignToRightText(value, tailX);
-        g2.drawString(value, textX, textY);
-        textY += lineHeight;
-
-        value = String.valueOf(gp.player.dexterity);
-        textX = getXforAlignToRightText(value, tailX);
-        g2.drawString(value, textX, textY);
-        textY += lineHeight;
-
-        value = String.valueOf(gp.player.attack);
-        textX = getXforAlignToRightText(value, tailX);
-        g2.drawString(value, textX, textY);
-        textY += lineHeight;
-
-        value = String.valueOf(gp.player.defense);
-        textX = getXforAlignToRightText(value, tailX);
-        g2.drawString(value, textX, textY);
-        textY += lineHeight;
-
-        value = String.valueOf(gp.player.coin);
-        textX = getXforAlignToRightText(value, tailX);
-        g2.drawString(value, textX, textY);
-        textY += lineHeight + equipmentGap;
-
-        g2.drawImage(gp.player.currentWeapon.down1,
-                tailX - gp.tileSize,
-                textY - gp.tileSize + 10,
-                null);
-        textY += lineHeight;
-        g2.drawImage(gp.player.currentShield.down1,
-                tailX - gp.tileSize,
-                textY - gp.tileSize + 10,
-                null);
-
+        g2.setFont(g2.getFont().deriveFont(Font.PLAIN, 20F));
+        int textY = frameY + 88;
+        int tailX = frameX + frameWidth - 24;
+        for (int index = 0; index < labels.length; index++) {
+            g2.setColor(new Color(190, 185, 190));
+            g2.drawString(labels[index], frameX + 24, textY);
+            g2.setColor(Color.WHITE);
+            g2.drawString(values[index],
+                    getXforAlignToRightText(values[index], tailX), textY);
+            textY += 39;
+        }
     }
 
     public void drawInventory() {
-
-        // Quadretto
-        int frameX = gp.tileSize * 9;
+        int frameX = gp.tileSize * 7;
         int frameY = gp.tileSize;
         int frameHeight = gp.tileSize * 5;
-        int frameWidth = gp.tileSize * 6;
+        int frameWidth = gp.tileSize * 8;
         drawSubWindow(frameX, frameY, frameWidth, frameHeight);
 
-        // slot
+        g2.setFont(g2.getFont().deriveFont(Font.BOLD, 25F));
+        g2.setColor(Color.WHITE);
+        g2.drawString("OGGETTI PASSIVI", frameX + 24, frameY + 38);
+
         final int slotColumns = Constants.INVENTORY_COLUMNS;
         final int slotRows = Constants.INVENTORY_ROWS;
-        int slotSize = gp.tileSize + 3;
+        int slotSize = gp.tileSize + 6;
         int gridWidth = (slotColumns - 1) * slotSize + gp.tileSize;
         int gridHeight = (slotRows - 1) * slotSize + gp.tileSize;
         final int slotXstart = frameX + (frameWidth - gridWidth) / 2;
-        final int slotYstart = frameY + (frameHeight - gridHeight) / 2;
+        final int slotYstart = frameY + 55 + (frameHeight - 55 - gridHeight) / 2;
 
-        // Items
-        for (int i = 0; i < gp.player.inventory.size(); i++) {
+        g2.setStroke(new BasicStroke(1F));
+        for (int row = 0; row < slotRows; row++) {
+            for (int col = 0; col < slotColumns; col++) {
+                int slotX = slotXstart + col * slotSize;
+                int slotY = slotYstart + row * slotSize;
+                g2.setColor(new Color(115, 110, 120, 90));
+                g2.drawRoundRect(slotX, slotY, gp.tileSize, gp.tileSize, 10, 10);
+            }
+        }
+
+        for (int i = 0; i < gp.player.getCollectedItems().size(); i++) {
             int itemCol = i % slotColumns;
             int itemRow = i / slotColumns;
             int itemX = slotXstart + itemCol * slotSize;
             int itemY = slotYstart + itemRow * slotSize;
-
-            g2.drawImage(gp.player.inventory.get(i).down1, itemX, itemY, null);
+            gp.player.getCollectedItems().get(i).drawIcon(
+                    g2, itemX + 5, itemY + 5, gp.tileSize - 10);
         }
 
-        // cursore
         int cursorX = slotXstart + (slotSize * slotCol);
         int cursorY = slotYstart + (slotSize * slotRow);
-        int cursorWidth = gp.tileSize;
-        int cursorHeight = gp.tileSize;
-        // Disegna cursore
-        g2.setColor(Color.white);
-        g2.setStroke(new BasicStroke(2));
-        g2.drawRoundRect(cursorX, cursorY, cursorWidth, cursorHeight, 10, 10);
+        g2.setColor(new Color(245, 225, 185));
+        g2.setStroke(new BasicStroke(3F));
+        g2.drawRoundRect(cursorX, cursorY, gp.tileSize, gp.tileSize, 10, 10);
 
-        // descrizione
         int dFrameX = frameX;
         int dFrameY = frameY + frameHeight;
         int dFrameWidth = frameWidth;
         int dFrameHeight = gp.tileSize * 3;
-
         int itemIndex = getItemIndexOnSlot();
 
-        if (itemIndex < gp.player.inventory.size()) {
-
+        if (itemIndex < gp.player.getCollectedItems().size()) {
             drawSubWindow(dFrameX, dFrameY, dFrameWidth, dFrameHeight);
-
-            String description = gp.player.inventory.get(itemIndex).description;
-            String[] sections = description.split("\n", 2);
-            String title = sections[0];
-            String body = sections.length > 1 ? sections[1] : "";
+            Item item = gp.player.getCollectedItems().get(itemIndex);
+            String title = item.getDisplayName();
+            String body = item.getItemDescription();
 
             final int padding = 20;
             final int maxTextWidth = dFrameWidth - padding * 2;
@@ -479,7 +609,25 @@ public class UI {
                 g2.drawString(line, dFrameX + padding, textY);
                 textY += bodyMetrics.getHeight();
             }
+        } else {
+            drawSubWindow(dFrameX, dFrameY, dFrameWidth, dFrameHeight);
+            g2.setColor(new Color(175, 170, 175));
+            g2.setFont(g2.getFont().deriveFont(Font.PLAIN, 19F));
+            String emptyText = "Gli oggetti raccolti nelle stanze premio appariranno qui.";
+            ArrayList<String> lines = wrapText(
+                    emptyText, g2.getFontMetrics(), dFrameWidth - 40);
+            int textY = dFrameY + 48;
+            for (String line : lines) {
+                g2.drawString(line, dFrameX + 20, textY);
+                textY += g2.getFontMetrics().getHeight();
+            }
         }
+    }
+
+    private String formatStat(float value) {
+        return value == Math.round(value)
+                ? String.valueOf(Math.round(value))
+                : String.format(java.util.Locale.ROOT, "%.2f", value);
     }
 
     private ArrayList<String> wrapText(String text, java.awt.FontMetrics metrics, int maxWidth) {

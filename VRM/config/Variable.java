@@ -47,6 +47,18 @@ public final class Variable {
     public static int BASIC_ENEMY_MOVE_FRAMES = 90;
     public static int BASIC_ENEMY_PAUSE_FRAMES = 30;
 
+    // Boss provvisori e proiettili ostili
+    public static int BOSS_SIZE = 72;
+    public static int BOSS_BASE_LIFE = 8;
+    public static int BOSS_LIFE_PER_FLOOR = 4;
+    public static int BOSS_ATTACK = 2;
+    public static int BOSS_SPEED = 1;
+    public static int BOSS_SHOT_INTERVAL_FRAMES = 105;
+    public static int BOSS_PROJECTILE_SIZE = 14;
+    public static float BOSS_PROJECTILE_SPEED = 3.25F;
+    public static float BOSS_PROJECTILE_RANGE = 230F;
+    public static int BOSS_PROJECTILE_DAMAGE = 2;
+
     // Proiettili: valori predisposti per la fase dedicata agli spari
     public static float PROJECTILE_SIZE = 16F;
     public static float PROJECTILE_SPEED = 4.5F;
@@ -57,13 +69,26 @@ public final class Variable {
     // Statistiche iniziali del giocatore
     public static int PLAYER_START_SPEED = 4;
     public static int PLAYER_MAX_LIFE = 6;
-    public static int PLAYER_STRENGTH = 1;
-    public static int PLAYER_DEXTERITY = 1;
     public static int PLAYER_START_COINS = 0;
     public static float PLAYER_FIRE_RATE = 3F;
     public static float PLAYER_DAMAGE = 1F;
     public static float PLAYER_RANGE = PROJECTILE_RANGE;
     public static float PLAYER_FIRE_SPEED = PROJECTILE_SPEED;
+
+    // Incrementi provvisori applicati dagli oggetti passivi
+    public static float ITEM_DAMAGE_BONUS = 1F;
+    public static float ITEM_FIRE_RATE_BONUS = 0.75F;
+    public static float ITEM_RANGE_BONUS = 50F;
+    public static int ITEM_MOVEMENT_SPEED_BONUS = 1;
+
+    // Economia provvisoria dello shop
+    public static int SHOP_ITEMS_PER_ROOM = 2;
+    public static int SHOP_MIN_PRICE = 2;
+    public static int SHOP_MAX_PRICE = 5;
+    public static int COMBAT_COIN_REWARD = 1;
+    public static int SHOP_INTERACTION_DISTANCE = 18;
+    public static int SHOP_TOOLTIP_DISTANCE = 105;
+    public static float SHOP_TOOLTIP_ANIMATION_SPEED = 0.12F;
 
     public static void resetRandom(long seed) {
         SEED = seed;

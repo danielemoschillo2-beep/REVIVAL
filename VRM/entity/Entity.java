@@ -60,14 +60,6 @@ public class Entity {
     public int attack;
     public int defense;
     public int coin;
-    public int strength;
-    public Entity currentWeapon;
-    public Entity currentShield;
-
-    // Oggetti Panics
-    public int attackValue;
-    public int defenseValue;
-    public String description = "";
 
     public Entity(GamePanel gp) {
         this.gp = gp;

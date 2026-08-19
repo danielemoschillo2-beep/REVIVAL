@@ -26,15 +26,24 @@ public class CollisionChecker {
 
     public void checkRoom(Entity entity, Room room) {
 
-        int nextWorldX = entity.worldX;
-        int nextWorldY = entity.worldY;
+        int deltaX = 0;
+        int deltaY = 0;
 
         switch (entity.direction) {
-            case UP -> nextWorldY -= entity.speed;
-            case DOWN -> nextWorldY += entity.speed;
-            case LEFT -> nextWorldX -= entity.speed;
-            case RIGHT -> nextWorldX += entity.speed;
+            case UP -> deltaY = -entity.speed;
+            case DOWN -> deltaY = entity.speed;
+            case LEFT -> deltaX = -entity.speed;
+            case RIGHT -> deltaX = entity.speed;
         }
+
+        if (isRoomMovementBlocked(entity, room, deltaX, deltaY)) {
+            entity.collisionOn = true;
+        }
+    }
+
+    public boolean isRoomMovementBlocked(Entity entity, Room room, int deltaX, int deltaY) {
+        int nextWorldX = entity.worldX + deltaX;
+        int nextWorldY = entity.worldY + deltaY;
 
         int roomOffsetX = gp.getRoomOffsetX();
         int roomOffsetY = gp.getRoomOffsetY();
@@ -44,12 +53,10 @@ public class CollisionChecker {
         int top = nextWorldY + entity.solidArea.y - roomOffsetY;
         int bottom = top + entity.solidArea.height - 1;
 
-        if (!isWalkableRoomPoint(room, left, top)
+        return !isWalkableRoomPoint(room, left, top)
                 || !isWalkableRoomPoint(room, right, top)
                 || !isWalkableRoomPoint(room, left, bottom)
-                || !isWalkableRoomPoint(room, right, bottom)) {
-            entity.collisionOn = true;
-        }
+                || !isWalkableRoomPoint(room, right, bottom);
     }
 
     private boolean isWalkableRoomPoint(Room room, int x, int y) {

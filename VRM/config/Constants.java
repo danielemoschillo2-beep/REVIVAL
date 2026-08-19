@@ -80,8 +80,8 @@ public final class Constants {
     public static final int PLAYER_ATTACK_AREA_SIZE = 36;
 
     // Inventario
-    public static final int INVENTORY_COLUMNS = 5;
-    public static final int INVENTORY_ROWS = 4;
+    public static final int INVENTORY_COLUMNS = 4;
+    public static final int INVENTORY_ROWS = 3;
     public static final int INVENTORY_CAPACITY = INVENTORY_COLUMNS * INVENTORY_ROWS;
 
     private Constants() {

@@ -118,8 +118,12 @@ public class GamePanel extends JPanel implements Runnable {
     }
 
     public void debugAdvanceFloor() {
-        // Comando temporaneo: il passaggio definitivo sarà attivato dal boss.
-        roomManager.advanceToNextFloor(player);
+        // Il comando Q resta disponibile per raggiungere rapidamente i piani successivi.
+        advanceToNextFloor();
+    }
+
+    public boolean advanceToNextFloor() {
+        return roomManager.advanceToNextFloor(player);
     }
 
     public int getRoomOffsetX() {

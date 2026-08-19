@@ -5,6 +5,8 @@ import java.awt.Rectangle;
 import VRM.config.Constants;
 import VRM.config.Variable;
 import VRM.entity.Player;
+import VRM.entity.FloorExit;
+import VRM.item.CoinPickup;
 import VRM.main.GamePanel;
 import VRM.room.RoomEnums.DoorDirection;
 import VRM.room.RoomEnums.DoorState;
@@ -105,6 +107,42 @@ public class RoomManager {
     private void completeCurrentRoom() {
         currentRoom.setState(RoomState.COMPLETED);
         currentRoom.setAllDoorsState(DoorState.OPEN);
+        if (currentRoom.getType() == RoomType.COMBAT
+                && currentRoom.getContent().getReward() == null) {
+            spawnCombatCoin();
+        } else if (currentRoom.getType() == RoomType.BOSS
+                && currentFloorIndex < dungeon.getFloors().size() - 1
+                && currentRoom.getContent().getReward() == null) {
+            spawnFloorExit();
+        }
+    }
+
+    private void spawnCombatCoin() {
+        Rectangle walkableTiles = currentRoom.getGeometry().getWalkableBounds();
+        int size = 24;
+        int centerX = gp.getRoomOffsetX()
+                + (walkableTiles.x * gp.tileSize)
+                + (walkableTiles.width * gp.tileSize) / 2;
+        int centerY = gp.getRoomOffsetY()
+                + (walkableTiles.y * gp.tileSize)
+                + (walkableTiles.height * gp.tileSize) / 2;
+        currentRoom.getContent().setReward(new CoinPickup(
+                gp, centerX - size / 2, centerY - size / 2,
+                Variable.COMBAT_COIN_REWARD));
+    }
+
+    private void spawnFloorExit() {
+        Rectangle walkableTiles = currentRoom.getGeometry().getWalkableBounds();
+        int width = 44;
+        int height = 34;
+        int centerX = gp.getRoomOffsetX()
+                + walkableTiles.x * gp.tileSize
+                + walkableTiles.width * gp.tileSize / 2;
+        int centerY = gp.getRoomOffsetY()
+                + walkableTiles.y * gp.tileSize
+                + walkableTiles.height * gp.tileSize / 2;
+        currentRoom.getContent().setReward(new FloorExit(
+                gp, centerX - width / 2, centerY - height / 2));
     }
 
     private boolean isCombatRoom(Room room) {
@@ -158,8 +196,9 @@ public class RoomManager {
             default -> throw new IllegalStateException("Direzione di ingresso non valida");
         }
 
-        player.worldX = solidX - player.solidArea.x;
-        player.worldY = solidY - player.solidArea.y;
+        player.setWorldPosition(
+                solidX - player.solidArea.x,
+                solidY - player.solidArea.y);
     }
 
     private void updateRuntimeCoordinates() {
@@ -196,8 +235,9 @@ public class RoomManager {
                 + (walkableTiles.y * gp.tileSize)
                 + (walkableTiles.height * gp.tileSize) / 2;
 
-        player.worldX = centerX - player.solidArea.x - player.solidArea.width / 2;
-        player.worldY = centerY - player.solidArea.y - player.solidArea.height / 2;
+        player.setWorldPosition(
+                centerX - player.solidArea.x - player.solidArea.width / 2,
+                centerY - player.solidArea.y - player.solidArea.height / 2);
     }
 
     public Room getCurrentRoom() {

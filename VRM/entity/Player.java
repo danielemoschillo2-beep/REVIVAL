@@ -5,8 +5,9 @@ import java.awt.AlphaComposite;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
-//import java.io.File;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 import VRM.config.Constants;
 import VRM.config.Variable;
@@ -14,9 +15,10 @@ import VRM.entity.EntityEnums.Direction;
 import VRM.entity.EntityEnums.EntityType;
 import VRM.main.GamePanel;
 import VRM.main.KeyHandler;
-import VRM.oggetti.OBJ_Key;
-import VRM.oggetti.OBJ_Shield_Wood;
-import VRM.oggetti.OBJ_Sword_Normal;
+import VRM.item.Item;
+import VRM.item.CoinPickup;
+import VRM.item.ShopOffer;
+import VRM.item.ShopOffer.PurchaseResult;
 
 public class Player extends Entity {
 
@@ -26,7 +28,7 @@ public class Player extends Entity {
     public final int screenY;
     int standCounter = 0;
     public boolean attackCanceled = false;
-    public ArrayList<Entity> inventory = new ArrayList<>();
+    private final List<Item> collectedItems = new ArrayList<>();
     public final int maxInventorySize = Constants.INVENTORY_CAPACITY;
     private float projectileDamage;
     private float projectileSpeed;
@@ -34,6 +36,8 @@ public class Player extends Entity {
     private float fireRate;
     private int projectileSize;
     private int shotCooldown;
+    private double preciseWorldX;
+    private double preciseWorldY;
 
     public Player(GamePanel gp, KeyHandler keyHandler) {
 
@@ -58,48 +62,28 @@ public class Player extends Entity {
         setDefaultValues();
         getPlayerImage();
         getPlayerAttackImage();
-        setItems();
     }
 
     public void setDefaultValues() {
 
         worldX = gp.logicalWidth / 2 - gp.tileSize / 2;
         worldY = gp.logicalHeight / 2 - gp.tileSize / 2;
+        preciseWorldX = worldX;
+        preciseWorldY = worldY;
         speed = Variable.PLAYER_START_SPEED;
         direction = Direction.DOWN;
 
         // Stato del player
         maxLife = Variable.PLAYER_MAX_LIFE;
         life = maxLife;
-        strength = Variable.PLAYER_STRENGTH; // più sei forte più danno fai
-        dexterity = Variable.PLAYER_DEXTERITY; // più alto meno difesa
         coin = Variable.PLAYER_START_COINS;
-        currentWeapon = new OBJ_Sword_Normal(gp);
-        currentShield = new OBJ_Shield_Wood(gp);
-        attack = getAttack();
-        defense = getDefence();
+        attack = 1; // Valore mantenuto soltanto per l'attacco ravvicinato provvisorio.
+        defense = 0;
         projectileDamage = Variable.PLAYER_DAMAGE;
         projectileSpeed = Variable.PLAYER_FIRE_SPEED;
         projectileRange = Variable.PLAYER_RANGE;
         fireRate = Variable.PLAYER_FIRE_RATE;
         projectileSize = Math.round(Variable.PROJECTILE_SIZE);
-    }
-
-    public void setItems() {
-
-        inventory.add(currentWeapon);
-        inventory.add(currentShield);
-        inventory.add(new OBJ_Key(gp));
-        inventory.add(new OBJ_Key(gp));
-
-    }
-
-    public int getAttack() {
-        return attack = strength * currentWeapon.attackValue;
-    }
-
-    public int getDefence() {
-        return defense = dexterity * currentShield.defenseValue;
     }
 
     public void getPlayerImage() {
@@ -138,44 +122,13 @@ public class Player extends Entity {
 
         }
 
-        if (keyHandler.moveUp == true || keyHandler.moveRight == true ||
-                keyHandler.moveDown == true || keyHandler.moveLeft == true || keyHandler.enterPressed == true) {
-
-            if (keyHandler.moveUp == true) {
-                direction = Direction.UP;
-
-            } else if (keyHandler.moveDown == true) {
-                direction = Direction.DOWN;
-
-            } else if (keyHandler.moveRight == true) {
-                direction = Direction.RIGHT;
-
-            } else if (keyHandler.moveLeft == true) {
-                direction = Direction.LEFT;
-
-            }
-            // Collisione con la geometria della stanza corrente
-            collisionOn = false;
-            gp.cChecker.checkRoom(this, gp.getCurrentRoom());
-
-            // se la collsione è false il giocatore non deve potersi muovere
-            if (collisionOn == false && keyHandler.enterPressed == false) {
-                switch (direction) {
-                    case UP:
-                        worldY -= speed;
-                        break;
-                    case DOWN:
-                        worldY += speed;
-                        break;
-                    case RIGHT:
-                        worldX += speed;
-                        break;
-                    case LEFT:
-                        worldX -= speed;
-                        break;
-                }
-
-            }
+        boolean moving = updateMovement();
+        collectRewardIfPresent();
+        if (keyHandler.enterPressed
+                && (interactWithFloorExit() || interactWithShop())) {
+            keyHandler.enterPressed = false;
+        }
+        if (moving || keyHandler.enterPressed) {
 
             if (keyHandler.enterPressed == true && attackCanceled == false) {
                 gp.playSE(7);
@@ -214,6 +167,70 @@ public class Player extends Entity {
             }
         }
 
+    }
+
+    private boolean updateMovement() {
+        int inputX = (keyHandler.moveRight ? 1 : 0) - (keyHandler.moveLeft ? 1 : 0);
+        int inputY = (keyHandler.moveDown ? 1 : 0) - (keyHandler.moveUp ? 1 : 0);
+        if (inputX == 0 && inputY == 0) {
+            return false;
+        }
+
+        updateAnimationDirection(inputX, inputY);
+        double length = Math.sqrt(inputX * inputX + inputY * inputY);
+        double movementX = speed * inputX / length;
+        double movementY = speed * inputY / length;
+
+        // Gli assi separati permettono di scorrere lungo una parete in diagonale.
+        moveOnXAxis(movementX);
+        moveOnYAxis(movementY);
+        return true;
+    }
+
+    private void updateAnimationDirection(int inputX, int inputY) {
+        // Le texture attuali hanno quattro direzioni: in diagonale prevale quella verticale.
+        if (inputY < 0) {
+            direction = Direction.UP;
+        } else if (inputY > 0) {
+            direction = Direction.DOWN;
+        } else if (inputX < 0) {
+            direction = Direction.LEFT;
+        } else if (inputX > 0) {
+            direction = Direction.RIGHT;
+        }
+    }
+
+    private void moveOnXAxis(double movement) {
+        double nextPreciseX = preciseWorldX + movement;
+        int nextWorldX = (int) Math.round(nextPreciseX);
+        int deltaX = nextWorldX - worldX;
+
+        if (!gp.cChecker.isRoomMovementBlocked(this, gp.getCurrentRoom(), deltaX, 0)) {
+            preciseWorldX = nextPreciseX;
+            worldX = nextWorldX;
+        } else {
+            preciseWorldX = worldX;
+        }
+    }
+
+    private void moveOnYAxis(double movement) {
+        double nextPreciseY = preciseWorldY + movement;
+        int nextWorldY = (int) Math.round(nextPreciseY);
+        int deltaY = nextWorldY - worldY;
+
+        if (!gp.cChecker.isRoomMovementBlocked(this, gp.getCurrentRoom(), 0, deltaY)) {
+            preciseWorldY = nextPreciseY;
+            worldY = nextWorldY;
+        } else {
+            preciseWorldY = worldY;
+        }
+    }
+
+    public void setWorldPosition(int worldX, int worldY) {
+        this.worldX = worldX;
+        this.worldY = worldY;
+        preciseWorldX = worldX;
+        preciseWorldY = worldY;
     }
 
     private void updateShooting() {
@@ -256,6 +273,132 @@ public class Player extends Entity {
 
     public void addProjectileSize(int amount) {
         projectileSize = Math.max(1, projectileSize + amount);
+    }
+
+    public void addMovementSpeed(int amount) {
+        speed = Math.max(1, speed + amount);
+    }
+
+    private void collectRewardIfPresent() {
+        Entity reward = gp.entityManager.getReward();
+        if (reward == null) {
+            return;
+        }
+
+        Rectangle playerBounds = new Rectangle(
+                worldX + solidArea.x, worldY + solidArea.y,
+                solidArea.width, solidArea.height);
+        Rectangle itemBounds = new Rectangle(
+                reward.worldX + reward.solidArea.x,
+                reward.worldY + reward.solidArea.y,
+                reward.solidArea.width, reward.solidArea.height);
+
+        if (!playerBounds.intersects(itemBounds)) {
+            return;
+        }
+
+        if (reward instanceof Item item && acquireItem(item)) {
+            gp.entityManager.takeReward();
+            gp.ui.addMessage("Ottenuto: " + item.getDisplayName());
+        } else if (reward instanceof CoinPickup coin && coin.collect(this)) {
+            gp.entityManager.takeReward();
+            gp.ui.addMessage("Moneta raccolta");
+        }
+    }
+
+    public boolean acquireItem(Item item) {
+        if (item == null || collectedItems.size() >= maxInventorySize || !item.collect(this)) {
+            return false;
+        }
+        collectedItems.add(item);
+        return true;
+    }
+
+    private boolean interactWithShop() {
+        Rectangle interactionArea = new Rectangle(
+                worldX + solidArea.x, worldY + solidArea.y,
+                solidArea.width, solidArea.height);
+        interactionArea.grow(
+                Math.max(0, Variable.SHOP_INTERACTION_DISTANCE),
+                Math.max(0, Variable.SHOP_INTERACTION_DISTANCE));
+
+        for (ShopOffer offer : new ArrayList<>(gp.entityManager.getShopOffers())) {
+            Rectangle offerBounds = new Rectangle(
+                    offer.worldX + offer.solidArea.x,
+                    offer.worldY + offer.solidArea.y,
+                    offer.solidArea.width, offer.solidArea.height);
+            if (!interactionArea.intersects(offerBounds)) {
+                continue;
+            }
+
+            PurchaseResult result = offer.purchase(this);
+            switch (result) {
+                case PURCHASED -> {
+                    gp.entityManager.removeShopOffer(offer);
+                    gp.ui.addMessage("Acquistato: " + offer.getItem().getDisplayName());
+                }
+                case NOT_ENOUGH_COINS -> gp.ui.addMessage("Monete insufficienti");
+                case INVENTORY_FULL -> gp.ui.addMessage("Inventario pieno");
+                case ALREADY_SOLD -> { }
+            }
+            return true;
+        }
+        return false;
+    }
+
+    private boolean interactWithFloorExit() {
+        Entity reward = gp.entityManager.getReward();
+        if (!(reward instanceof FloorExit)) {
+            return false;
+        }
+
+        Rectangle interactionArea = new Rectangle(
+                worldX + solidArea.x, worldY + solidArea.y,
+                solidArea.width, solidArea.height);
+        interactionArea.grow(16, 16);
+        Rectangle exitBounds = new Rectangle(
+                reward.worldX + reward.solidArea.x,
+                reward.worldY + reward.solidArea.y,
+                reward.solidArea.width, reward.solidArea.height);
+        if (!interactionArea.intersects(exitBounds)) {
+            return false;
+        }
+
+        if (gp.advanceToNextFloor()) {
+            gp.ui.addMessage("Discesa al piano " + gp.getCurrentFloor().getFloorNumber());
+        }
+        return true;
+    }
+
+    public List<Item> getCollectedItems() {
+        return Collections.unmodifiableList(collectedItems);
+    }
+
+    public float getProjectileDamage() {
+        return projectileDamage;
+    }
+
+    public float getProjectileSpeed() {
+        return projectileSpeed;
+    }
+
+    public float getProjectileRange() {
+        return projectileRange;
+    }
+
+    public float getFireRate() {
+        return fireRate;
+    }
+
+    public boolean receiveDamage(int rawDamage) {
+        if (invincible) {
+            return false;
+        }
+        int damage = Math.max(0, rawDamage - defense);
+        life = Math.max(0, life - damage);
+        invincible = true;
+        gp.playSE(6);
+        return true;
     }
 
     public void attacking() {
@@ -331,7 +474,7 @@ public class Player extends Entity {
         if (monster != null) {
 
             if (invincible == false) {
-                gp.playSE(5);
+                gp.playSE(6);
                 int damage = monster.attack - defense;
                 if (damage < 0) {
                     damage = 0;
@@ -353,20 +496,20 @@ public class Player extends Entity {
 
             if (monster.invincible == false) {
 
-                gp.playSE(6);
+                gp.playSE(5);
 
                 int damage = damageValue - monster.defense;
                 if (damage < 0) {
                     damage = 0;
                 }
                 monster.life -= damage;
-                gp.ui.addMessage(damage + " di danno!");
+                gp.ui.addMessage("Danno: " + damage);
                 monster.invincible = true;
                 monster.damageReaction();
 
                 if (monster.life <= 0) {
                     monster.dying = true;
-                    gp.ui.addMessage("Kill the " + monster.name + "!");
+                    gp.ui.addMessage("Eliminato: " + monster.name);
                 }
             }
         }

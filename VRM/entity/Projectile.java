@@ -35,14 +35,26 @@ public final class Projectile extends Entity {
         this.maxRange = Math.max(movementSpeed, maxRange);
         type = EntityType.PROJECTILE;
         solidArea = new Rectangle(0, 0, this.size, this.size);
-        placeAtOwnerCenter();
+        placeInFrontOfOwner();
     }
 
-    private void placeAtOwnerCenter() {
-        int ownerCenterX = owner.worldX + owner.solidArea.x + owner.solidArea.width / 2;
-        int ownerCenterY = owner.worldY + owner.solidArea.y + owner.solidArea.height / 2;
-        worldX = ownerCenterX - size / 2;
-        worldY = ownerCenterY - size / 2;
+    private void placeInFrontOfOwner() {
+        int ownerCenterX = owner.worldX + gp.tileSize / 2;
+        int ownerCenterY = owner.worldY + gp.tileSize / 2;
+        int muzzleDistance = gp.tileSize / 2 + size / 2 + 4;
+
+        // Il colpo nasce oltre il bordo dello sprite e non rimane coperto dal giocatore.
+        int projectileCenterX = ownerCenterX;
+        int projectileCenterY = ownerCenterY;
+        switch (direction) {
+            case UP -> projectileCenterY -= muzzleDistance;
+            case DOWN -> projectileCenterY += muzzleDistance;
+            case LEFT -> projectileCenterX -= muzzleDistance;
+            case RIGHT -> projectileCenterX += muzzleDistance;
+        }
+
+        worldX = projectileCenterX - size / 2;
+        worldY = projectileCenterY - size / 2;
         preciseX = worldX;
         preciseY = worldY;
     }
