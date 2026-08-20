@@ -114,6 +114,11 @@ public class RoomManager {
                 && currentFloorIndex < dungeon.getFloors().size() - 1
                 && currentRoom.getContent().getReward() == null) {
             spawnFloorExit();
+        } else if (currentRoom.getType() == RoomType.BOSS
+                && currentFloorIndex == dungeon.getFloors().size() - 1) {
+            // L'ultimo boss conclude la partita invece di creare una nuova uscita.
+            getCurrentFloor().setState(FloorState.COMPLETED);
+            gp.startVictorySequence();
         }
     }
 

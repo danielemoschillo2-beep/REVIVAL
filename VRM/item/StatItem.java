@@ -21,7 +21,6 @@ public final class StatItem extends Item {
         this.effect = effect;
     }
 
-    @Override
     protected void applyEffect(Player player) {
         switch (effect) {
             case DAMAGE -> player.addProjectileDamage(Variable.ITEM_DAMAGE_BONUS);

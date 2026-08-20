@@ -57,6 +57,9 @@ public class KeyHandler implements KeyListener {
         else if (gp.gameState == gp.characterState) {
             characterState(code);
         }
+        else if (gp.gameState == gp.victoryState) {
+            victoryState(code);
+        }
 
     }
 
@@ -146,6 +149,10 @@ public class KeyHandler implements KeyListener {
             // Passaggio provvisorio usato per verificare i tre piani e le texture.
             gp.debugAdvanceFloor();
         }
+        if (code == KeyEvent.VK_K) {
+            // Completamento immediato della stanza usato durante i test.
+            gp.debugClearCurrentRoom();
+        }
 
     }
 
@@ -200,6 +207,24 @@ public class KeyHandler implements KeyListener {
             }
         }
 
+    }
+
+    private void victoryState(int code) {
+        if (code == KeyEvent.VK_ENTER && gp.isVictoryRestartAvailable()) {
+            gp.startNewRun();
+        }
+    }
+
+    public void resetGameplayInput() {
+        moveUp = false;
+        moveDown = false;
+        moveLeft = false;
+        moveRight = false;
+        shootUp = false;
+        shootDown = false;
+        shootLeft = false;
+        shootRight = false;
+        enterPressed = false;
     }
 
     public void keyReleased(KeyEvent e) {

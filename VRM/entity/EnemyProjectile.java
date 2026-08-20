@@ -15,18 +15,40 @@ public final class EnemyProjectile extends Entity {
     private final float maxRange;
     private final int damage;
     private final int size;
+    private final double velocityX;
+    private final double velocityY;
     private double preciseX;
     private double preciseY;
     private float travelledDistance;
 
     public EnemyProjectile(GamePanel gp, int centerX, int centerY,
             Direction direction, int damage, int size, float speed, float range) {
-        super(gp);
+        this(gp, centerX, centerY,
+                direction == Direction.LEFT ? -1 : direction == Direction.RIGHT ? 1 : 0,
+                direction == Direction.UP ? -1 : direction == Direction.DOWN ? 1 : 0,
+                damage, size, speed, range);
         this.direction = direction;
+    }
+
+    public EnemyProjectile(GamePanel gp, int centerX, int centerY,
+            double directionX, double directionY, int damage, int size,
+            float speed, float range) {
+        super(gp);
         this.damage = Math.max(0, damage);
         this.size = Math.max(1, size);
         movementSpeed = Math.max(1F, speed);
         maxRange = Math.max(movementSpeed, range);
+        double length = Math.hypot(directionX, directionY);
+        if (length == 0) {
+            directionX = 1;
+            length = 1;
+        }
+        // La normalizzazione mantiene uguale la velocita dei colpi diagonali.
+        velocityX = directionX / length * movementSpeed;
+        velocityY = directionY / length * movementSpeed;
+        direction = Math.abs(velocityX) > Math.abs(velocityY)
+                ? (velocityX < 0 ? Direction.LEFT : Direction.RIGHT)
+                : (velocityY < 0 ? Direction.UP : Direction.DOWN);
         this.speed = Math.max(1, (int) Math.ceil(movementSpeed));
         worldX = centerX - this.size / 2;
         worldY = centerY - this.size / 2;
@@ -51,12 +73,8 @@ public final class EnemyProjectile extends Entity {
             return;
         }
 
-        switch (direction) {
-            case UP -> preciseY -= movementSpeed;
-            case DOWN -> preciseY += movementSpeed;
-            case LEFT -> preciseX -= movementSpeed;
-            case RIGHT -> preciseX += movementSpeed;
-        }
+        preciseX += velocityX;
+        preciseY += velocityY;
         worldX = (int) Math.round(preciseX);
         worldY = (int) Math.round(preciseY);
         travelledDistance += movementSpeed;

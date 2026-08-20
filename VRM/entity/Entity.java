@@ -73,6 +73,11 @@ public class Entity {
 
     }
 
+    /** Indica se l'entita usa un breve intervallo di invulnerabilita dopo un colpo. */
+    public boolean usesDamageInvulnerability() {
+        return true;
+    }
+
     public void speak() {
 
         if (dialogues[dialogueIndex] == null) {

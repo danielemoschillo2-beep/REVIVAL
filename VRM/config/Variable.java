@@ -47,17 +47,38 @@ public final class Variable {
     public static int BASIC_ENEMY_MOVE_FRAMES = 90;
     public static int BASIC_ENEMY_PAUSE_FRAMES = 30;
 
-    // Boss provvisori e proiettili ostili
+    // Boss e proiettili ostili: valori separati per facilitare il bilanciamento.
     public static int BOSS_SIZE = 72;
-    public static int BOSS_BASE_LIFE = 8;
-    public static int BOSS_LIFE_PER_FLOOR = 4;
+    public static int BOSS_FLOOR_1_LIFE = 20;
+    public static int BOSS_FLOOR_2_LIFE = 35;
+    public static int BOSS_FLOOR_3_LIFE = 45;
     public static int BOSS_ATTACK = 2;
-    public static int BOSS_SPEED = 1;
-    public static int BOSS_SHOT_INTERVAL_FRAMES = 105;
+    public static int BOSS_FLOOR_1_SPEED = 2;
+    public static int BOSS_FLOOR_2_SPEED = 2;
+    public static int BOSS_FLOOR_3_SPEED = 1;
+    public static int BOSS_SHOT_INTERVAL_FRAMES = 85;
+    public static int BOSS_FLOOR_2_SHOT_INTERVAL_FRAMES = 90;
+    public static int BOSS_FLOOR_3_SHOT_INTERVAL_FRAMES = 80;
+    public static int BOSS_FINAL_PHASE_SHOT_INTERVAL_FRAMES = 55;
+    public static int BOSS_FINAL_PHASE_SPEED = 2;
+    public static int BOSS_PATROL_DIRECTION_FRAMES = 95;
+    public static int BOSS_PATROL_PAUSE_FRAMES = 16;
+    public static int BOSS_AIMED_TELEGRAPH_FRAMES = 18;
+    public static float BOSS_AIMED_SPREAD_DEGREES = 18F;
+    public static int BOSS_FINAL_PREFERRED_DISTANCE = 190;
+    public static int BOSS_FINAL_DISTANCE_TOLERANCE = 40;
+    public static int BOSS_FINAL_STRAFE_CHANGE_FRAMES = 75;
+    public static int BOSS_FINAL_DASH_INTERVAL_FRAMES = 180;
+    public static int BOSS_FINAL_PHASE_DASH_INTERVAL_FRAMES = 110;
+    public static int BOSS_FINAL_DASH_DURATION_FRAMES = 18;
+    public static int BOSS_FINAL_DASH_SPEED = 3;
     public static int BOSS_PROJECTILE_SIZE = 14;
     public static float BOSS_PROJECTILE_SPEED = 3.25F;
     public static float BOSS_PROJECTILE_RANGE = 230F;
     public static int BOSS_PROJECTILE_DAMAGE = 2;
+
+    // Durata minima della sequenza finale prima di poter iniziare una nuova partita.
+    public static int VICTORY_RESTART_DELAY_FRAMES = 210;
 
     // Proiettili: valori predisposti per la fase dedicata agli spari
     public static float PROJECTILE_SIZE = 16F;

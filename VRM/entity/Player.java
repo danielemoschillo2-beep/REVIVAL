@@ -494,7 +494,7 @@ public class Player extends Entity {
 
         if (monster != null) {
 
-            if (monster.invincible == false) {
+            if (!monster.invincible || !monster.usesDamageInvulnerability()) {
 
                 gp.playSE(5);
 
@@ -504,7 +504,8 @@ public class Player extends Entity {
                 }
                 monster.life -= damage;
                 gp.ui.addMessage("Danno: " + damage);
-                monster.invincible = true;
+                // Solo le entita che prevedono i-frame diventano temporaneamente invulnerabili.
+                monster.invincible = monster.usesDamageInvulnerability();
                 monster.damageReaction();
 
                 if (monster.life <= 0) {

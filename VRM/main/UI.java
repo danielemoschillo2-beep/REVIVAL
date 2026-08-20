@@ -6,6 +6,9 @@ import java.awt.Color;
 import java.awt.Font;
 import java.awt.GradientPaint;
 import java.awt.Graphics2D;
+import java.awt.RadialGradientPaint;
+import java.awt.geom.Arc2D;
+import java.awt.geom.Point2D;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 
@@ -101,6 +104,120 @@ public class UI {
             drawCharacterScreen();
             drawInventory();
         }
+        if (gp.gameState == gp.victoryState) {
+            drawVictoryScreen();
+        }
+    }
+
+    public void resetForNewRun() {
+        message.clear();
+        messageCounter.clear();
+        displayedShopOffer = null;
+        shopTooltipProgress = 0F;
+        gameFinished = false;
+        commandNum = 0;
+        slotCol = 0;
+        slotRow = 0;
+    }
+
+    private void drawVictoryScreen() {
+        int timer = gp.getVictoryTimer();
+        float opening = Math.min(1F, timer / 165F);
+        float easedOpening = 1F - (float) Math.pow(1F - opening, 3);
+        int openingWidth = Math.round(gp.logicalWidth * easedOpening);
+        int openingHeight = Math.round(gp.logicalHeight * easedOpening);
+        int openingX = (gp.logicalWidth - openingWidth) / 2;
+        int openingY = (gp.logicalHeight - openingHeight) / 2;
+
+        // I quattro pannelli della stanza arretrano fino a lasciare spazio all'esterno.
+        g2.setColor(new Color(7, 9, 16, 248));
+        g2.fillRect(0, 0, gp.logicalWidth, openingY);
+        g2.fillRect(0, openingY + openingHeight, gp.logicalWidth,
+                gp.logicalHeight - openingY - openingHeight);
+        g2.fillRect(0, openingY, openingX, openingHeight);
+        g2.fillRect(openingX + openingWidth, openingY,
+                gp.logicalWidth - openingX - openingWidth, openingHeight);
+
+        if (openingWidth > 0 && openingHeight > 0) {
+            g2.setPaint(new GradientPaint(
+                    openingX, openingY, new Color(105, 142, 174),
+                    openingX, openingY + openingHeight, new Color(237, 191, 142)));
+            g2.fillRect(openingX, openingY, openingWidth, openingHeight);
+            drawVictoryHorizon(openingX, openingY, openingWidth, openingHeight);
+            drawBrokenLimits(openingX, openingY, openingWidth, openingHeight);
+        }
+
+        if (timer < 80) {
+            return;
+        }
+
+        float textAlpha = Math.min(1F, (timer - 80) / 50F);
+        g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, textAlpha));
+        int panelX = 118;
+        int panelY = 138;
+        int panelWidth = gp.logicalWidth - panelX * 2;
+        int panelHeight = 252;
+        g2.setColor(new Color(10, 14, 24, 192));
+        g2.fillRoundRect(panelX, panelY, panelWidth, panelHeight, 30, 30);
+        g2.setColor(new Color(244, 219, 181, 125));
+        g2.setStroke(new BasicStroke(1.5F));
+        g2.drawRoundRect(panelX, panelY, panelWidth, panelHeight, 30, 30);
+
+        g2.setFont(g2.getFont().deriveFont(Font.BOLD, 50F));
+        g2.setColor(new Color(250, 239, 218));
+        String title = "OLTRE I LIMITI";
+        g2.drawString(title, getXforCenteredText(title), 218);
+
+        g2.setColor(new Color(222, 171, 116));
+        g2.fillRoundRect(gp.logicalWidth / 2 - 46, 238, 92, 3, 3, 3);
+
+        g2.setFont(g2.getFont().deriveFont(Font.PLAIN, 18F));
+        g2.setColor(new Color(224, 225, 224));
+        String ending = "Le stanze non sono scomparse. Hai smesso di lasciarti definire da esse.";
+        g2.drawString(ending, getXforCenteredText(ending), 282);
+
+        g2.setFont(g2.getFont().deriveFont(Font.BOLD, 14F));
+        g2.setColor(new Color(192, 198, 203));
+        String summary = "SEED " + gp.getDungeon().getRunSeed()
+                + "  ·  OGGETTI " + gp.player.getCollectedItems().size()
+                + "  ·  MONETE " + gp.player.coin;
+        g2.drawString(summary, getXforCenteredText(summary), 327);
+
+        if (gp.isVictoryRestartAvailable()) {
+            String restart = "INVIO   INIZIA UNA NUOVA RINASCITA";
+            g2.setFont(g2.getFont().deriveFont(Font.BOLD, 16F));
+            int buttonWidth = g2.getFontMetrics().stringWidth(restart) + 54;
+            int buttonX = (gp.logicalWidth - buttonWidth) / 2;
+            g2.setColor(new Color(204, 130, 92));
+            g2.fillRoundRect(buttonX, 348, buttonWidth, 34, 17, 17);
+            g2.setColor(new Color(255, 245, 228));
+            g2.drawString(restart, getXforCenteredText(restart), 371);
+        }
+        g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1F));
+    }
+
+    private void drawBrokenLimits(int x, int y, int width, int height) {
+        g2.setColor(new Color(252, 229, 194, 115));
+        g2.setStroke(new BasicStroke(2F));
+        int centerX = gp.logicalWidth / 2;
+        int centerY = gp.logicalHeight / 2;
+        // Crepe geometriche disegnate via codice, senza richiedere nuove texture.
+        g2.drawLine(x, y + height / 3, centerX - width / 5, centerY - 18);
+        g2.drawLine(x + width, y + height / 4, centerX + width / 6, centerY - 8);
+        g2.drawLine(x + width / 4, y + height, centerX - 30, centerY + height / 6);
+        g2.drawLine(x + width * 3 / 4, y, centerX + 20, centerY - height / 7);
+        g2.setStroke(new BasicStroke(1F));
+    }
+
+    private void drawVictoryHorizon(int x, int y, int width, int height) {
+        int horizonY = y + Math.round(height * 0.63F);
+        g2.setColor(new Color(245, 205, 151, 95));
+        g2.fillOval(gp.logicalWidth / 2 - 105, horizonY - 52, 210, 104);
+        g2.setColor(new Color(35, 48, 63, 150));
+        g2.fillPolygon(
+                new int[] { x, x + width / 4, x + width / 2, x + width * 3 / 4, x + width },
+                new int[] { y + height, horizonY - 10, horizonY + 25, horizonY - 6, y + height },
+                5);
     }
 
     private void drawBossHealth() {
@@ -402,53 +519,102 @@ public class UI {
     }
 
     public void drawTitleScreen() {
-        g2.setPaint(new GradientPaint(0, 0, new Color(15, 17, 28),
-                0, gp.logicalHeight, new Color(48, 30, 42)));
+        g2.setPaint(new GradientPaint(0, 0, new Color(8, 12, 23),
+                gp.logicalWidth, gp.logicalHeight, new Color(47, 28, 39)));
         g2.fillRect(0, 0, gp.logicalWidth, gp.logicalHeight);
 
-        // Segni spezzati provvisori richiamano il tema della liberazione.
-        g2.setColor(new Color(205, 190, 175, 35));
-        g2.setStroke(new BasicStroke(5F));
-        for (int x = 50; x < gp.logicalWidth; x += 110) {
-            g2.drawLine(x, 0, x + 80, gp.logicalHeight);
-        }
+        drawTitleAtmosphere();
+        drawRevivalEmblem(205, 250);
 
-        g2.setFont(g2.getFont().deriveFont(Font.BOLD, 88F));
+        int contentX = 382;
+        g2.setFont(g2.getFont().deriveFont(Font.BOLD, 67F));
         String title = "REVIVAL";
-        int titleX = getXforCenteredText(title);
-        int titleY = 125;
-        g2.setColor(new Color(5, 7, 14, 180));
-        g2.drawString(title, titleX + 6, titleY + 7);
-        g2.setColor(new Color(238, 225, 210));
-        g2.drawString(title, titleX, titleY);
+        g2.setColor(new Color(3, 5, 11, 165));
+        g2.drawString(title, contentX + 4, 114 + 5);
+        g2.setColor(new Color(246, 232, 211));
+        g2.drawString(title, contentX, 114);
 
-        g2.setFont(g2.getFont().deriveFont(Font.PLAIN, 19F));
-        String subtitle = "rompere il ciclo, stanza dopo stanza";
-        g2.setColor(new Color(190, 170, 175));
-        g2.drawString(subtitle, getXforCenteredText(subtitle), 158);
+        g2.setFont(g2.getFont().deriveFont(Font.PLAIN, 16F));
+        String subtitle = "ROMPERE IL CICLO, STANZA DOPO STANZA";
+        g2.setColor(new Color(194, 168, 166));
+        g2.drawString(subtitle, contentX + 3, 146);
+        g2.setColor(new Color(201, 126, 104));
+        g2.fillRoundRect(contentX + 3, 163, 78, 3, 3, 3);
 
         String[] options = { "NUOVA PARTITA", "SEED  ·  PROSSIMAMENTE", "ESCI" };
-        int menuY = 280;
+        int menuY = 228;
+        int menuWidth = 330;
         for (int index = 0; index < options.length; index++) {
             boolean selected = commandNum == index;
-            g2.setFont(g2.getFont().deriveFont(selected ? Font.BOLD : Font.PLAIN, 30F));
-            int optionX = getXforCenteredText(options[index]);
-            int optionY = menuY + index * 62;
+            int optionY = menuY + index * 59;
+            g2.setFont(g2.getFont().deriveFont(selected ? Font.BOLD : Font.PLAIN, 19F));
             if (selected) {
-                g2.setColor(new Color(130, 70, 88, 150));
-                g2.fillRoundRect(optionX - 30, optionY - 34,
-                        g2.getFontMetrics().stringWidth(options[index]) + 60, 46, 18, 18);
-                g2.setColor(new Color(245, 235, 220));
+                g2.setColor(new Color(184, 94, 84, 205));
+                g2.fillRoundRect(contentX, optionY - 30, menuWidth, 43, 12, 12);
+                g2.setColor(new Color(255, 242, 222));
+                g2.fillRoundRect(contentX + 14, optionY - 10, 18, 2, 2, 2);
             } else {
-                g2.setColor(new Color(165, 155, 160));
+                g2.setColor(new Color(18, 20, 31, 155));
+                g2.fillRoundRect(contentX, optionY - 30, menuWidth, 43, 12, 12);
+                g2.setColor(new Color(170, 168, 174));
             }
-            g2.drawString(options[index], optionX, optionY);
+            g2.drawString(options[index], contentX + 45, optionY);
         }
 
-        g2.setFont(g2.getFont().deriveFont(Font.PLAIN, 14F));
-        g2.setColor(new Color(150, 140, 145));
-        String controls = "WASD muovi  ·  FRECCE spara  ·  F11 schermo intero";
+        g2.setColor(new Color(255, 255, 255, 24));
+        g2.fillRect(0, gp.logicalHeight - 55, gp.logicalWidth, 55);
+        g2.setFont(g2.getFont().deriveFont(Font.PLAIN, 13F));
+        g2.setColor(new Color(168, 164, 169));
+        String controls = "WASD  MOVIMENTO     FRECCE  SPARO     F11  SCHERMO INTERO";
         g2.drawString(controls, getXforCenteredText(controls), gp.logicalHeight - 24);
+        g2.setStroke(new BasicStroke(1F));
+    }
+
+    private void drawTitleAtmosphere() {
+        RadialGradientPaint glow = new RadialGradientPaint(
+                new Point2D.Float(205, 250), 270F,
+                new float[] { 0F, 0.55F, 1F },
+                new Color[] {
+                        new Color(184, 105, 91, 90),
+                        new Color(73, 52, 72, 38),
+                        new Color(7, 10, 19, 0)
+                });
+        g2.setPaint(glow);
+        g2.fillRect(0, 0, 470, gp.logicalHeight);
+
+        g2.setColor(new Color(225, 210, 195, 17));
+        g2.setStroke(new BasicStroke(1F));
+        for (int x = 18; x < gp.logicalWidth; x += 38) {
+            g2.drawLine(x, 0, x, gp.logicalHeight - 55);
+        }
+        for (int y = 18; y < gp.logicalHeight - 55; y += 38) {
+            g2.drawLine(0, y, gp.logicalWidth, y);
+        }
+    }
+
+    private void drawRevivalEmblem(int centerX, int centerY) {
+        g2.setStroke(new BasicStroke(9F, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g2.setColor(new Color(8, 10, 18, 145));
+        g2.draw(new Arc2D.Float(centerX - 108, centerY - 108, 216, 216,
+                38, 274, Arc2D.OPEN));
+        g2.setStroke(new BasicStroke(6F, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g2.setColor(new Color(232, 204, 177, 220));
+        g2.draw(new Arc2D.Float(centerX - 104, centerY - 104, 208, 208,
+                38, 106, Arc2D.OPEN));
+        g2.draw(new Arc2D.Float(centerX - 104, centerY - 104, 208, 208,
+                169, 143, Arc2D.OPEN));
+
+        g2.setColor(new Color(201, 112, 94));
+        g2.fillRoundRect(centerX - 38, centerY - 58, 76, 118, 38, 38);
+        g2.setColor(new Color(21, 20, 29));
+        g2.fillRoundRect(centerX - 21, centerY - 37, 42, 97, 21, 21);
+        g2.setColor(new Color(244, 212, 174));
+        g2.fillOval(centerX - 5, centerY + 5, 10, 10);
+
+        // Il segmento aperto dell'anello anticipa il tema della liberazione.
+        g2.setStroke(new BasicStroke(3F));
+        g2.drawLine(centerX + 70, centerY - 82, centerX + 104, centerY - 116);
+        g2.drawLine(centerX + 82, centerY - 57, centerX + 125, centerY - 70);
         g2.setStroke(new BasicStroke(1F));
     }
 

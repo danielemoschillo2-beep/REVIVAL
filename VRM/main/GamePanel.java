@@ -47,7 +47,7 @@ public class GamePanel extends JPanel implements Runnable {
     public UI ui = new UI(this);
     private FullscreenManager fullscreenManager;
     private final RoomRenderer roomRenderer;
-    private final RoomManager roomManager;
+    private RoomManager roomManager;
     Thread gameThread;
 
     // entità e oggetti
@@ -63,6 +63,8 @@ public class GamePanel extends JPanel implements Runnable {
     public final int pauseState = 2;
     public final int dialogueState = 3;
     public final int characterState = 4;
+    public final int victoryState = 5;
+    private int victoryTimer;
 
     // giocatore in posizione base (ci seerviva prima per vedere
     // se funzionava (prima della creazione delle mappe di gioco))
@@ -73,7 +75,8 @@ public class GamePanel extends JPanel implements Runnable {
 
     public GamePanel() {
 
-        logicalScreen = new BufferedImage(logicalWidth, logicalHeight, BufferedImage.TYPE_INT_ARGB);
+        logicalScreen = new BufferedImage(
+                logicalWidth, logicalHeight, BufferedImage.TYPE_INT_ARGB);
         roomRenderer = new RoomRenderer(this);
         roomManager = new RoomManager(this);
         this.setPreferredSize(new Dimension(logicalWidth, logicalHeight));
@@ -122,8 +125,52 @@ public class GamePanel extends JPanel implements Runnable {
         advanceToNextFloor();
     }
 
+    public void debugClearCurrentRoom() {
+        if (gameState != playState || entityManager.getMonsters().isEmpty()) {
+            return;
+        }
+        // K elimina lo scontro corrente e applica subito il completamento della stanza.
+        entityManager.clearMonsters();
+        entityManager.clearProjectiles();
+        ui.addMessage("DEBUG: stanza completata");
+        roomManager.update(player);
+    }
+
     public boolean advanceToNextFloor() {
         return roomManager.advanceToNextFloor(player);
+    }
+
+    public void startVictorySequence() {
+        if (gameState == victoryState) {
+            return;
+        }
+        stopMusic();
+        entityManager.clearProjectiles();
+        victoryTimer = 0;
+        ui.gameFinished = true;
+        gameState = victoryState;
+    }
+
+    public int getVictoryTimer() {
+        return victoryTimer;
+    }
+
+    public boolean isVictoryRestartAvailable() {
+        return victoryTimer >= Variable.VICTORY_RESTART_DELAY_FRAMES;
+    }
+
+    public void startNewRun() {
+        // Una nuova partita ricrea seed, dungeon, contenuti e giocatore.
+        stopMusic();
+        Variable.resetRandom(System.currentTimeMillis());
+        entityManager.clearCurrentRoomContent();
+        player = new Player(this, keyHandler);
+        roomManager = new RoomManager(this);
+        keyHandler.resetGameplayInput();
+        ui.resetForNewRun();
+        victoryTimer = 0;
+        gameState = playState;
+        playMusic(0);
     }
 
     public int getRoomOffsetX() {
@@ -193,6 +240,11 @@ public class GamePanel extends JPanel implements Runnable {
             // niente
         }
 
+
+        if (gameState == victoryState) {
+            victoryTimer++;
+        }
+
     }
 
     public void paintComponent(Graphics g) {
@@ -201,6 +253,13 @@ public class GamePanel extends JPanel implements Runnable {
         Graphics2D logicalGraphics = logicalScreen.createGraphics();
         logicalGraphics.setColor(Color.BLACK);
         logicalGraphics.fillRect(0, 0, logicalWidth, logicalHeight);
+        logicalGraphics.setRenderingHint(
+                RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        logicalGraphics.setRenderingHint(
+                RenderingHints.KEY_TEXT_ANTIALIASING,
+                RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        logicalGraphics.setRenderingHint(
+                RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
 
         drawLogicalScene(logicalGraphics);
         logicalGraphics.dispose();

@@ -78,6 +78,10 @@ public class EntityManager {
         currentContent.clearEnemies();
     }
 
+    public void clearProjectiles() {
+        currentContent.clearProjectiles();
+    }
+
     public void clearCurrentRoomContent() {
         currentContent.clear();
     }
