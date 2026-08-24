@@ -39,6 +39,11 @@ public class UI {
     public int slotRow = 0;
     private ShopOffer displayedShopOffer;
     private float shopTooltipProgress;
+    private boolean seedEditing;
+    private String seedInput = "";
+    private String seedError = "";
+    private int damageFlashCounter;
+    private int pickupFlashCounter;
 
     public UI(GamePanel gp) {
         this.gp = gp;
@@ -61,6 +66,36 @@ public class UI {
         message.add(text);
         messageCounter.add(0);
 
+    }
+
+    public void showDamageFeedback() {
+        damageFlashCounter = 12;
+    }
+
+    public void showPickupFeedback() {
+        pickupFlashCounter = 18;
+    }
+
+    private void drawCombatFeedback() {
+        if (damageFlashCounter > 0) {
+            float alpha = 0.22F * damageFlashCounter / 12F;
+            g2.setColor(new Color(190, 35, 45, Math.round(alpha * 255)));
+            g2.fillRect(0, 0, gp.logicalWidth, gp.logicalHeight);
+            g2.setColor(new Color(245, 70, 75, Math.round(alpha * 255)));
+            g2.setStroke(new BasicStroke(8F));
+            g2.drawRect(4, 4, gp.logicalWidth - 8, gp.logicalHeight - 8);
+            g2.setStroke(new BasicStroke(1F));
+            damageFlashCounter--;
+        }
+        if (pickupFlashCounter > 0) {
+            float alpha = 0.18F * pickupFlashCounter / 18F;
+            g2.setColor(new Color(250, 215, 115, Math.round(alpha * 255)));
+            int radius = 55 + (18 - pickupFlashCounter) * 3;
+            int centerX = gp.player.worldX + gp.player.solidArea.width / 2;
+            int centerY = gp.player.worldY + gp.player.solidArea.height / 2;
+            g2.drawOval(centerX - radius / 2, centerY - radius / 2, radius, radius);
+            pickupFlashCounter--;
+        }
     }
 
     public void draw(Graphics2D g2) {
@@ -86,6 +121,7 @@ public class UI {
             drawBossHealth();
             drawMessage();
             drawShopTooltip();
+            drawCombatFeedback();
         }
         // Pausa
         if (gp.gameState == gp.pauseState) {
@@ -118,6 +154,11 @@ public class UI {
         commandNum = 0;
         slotCol = 0;
         slotRow = 0;
+        seedEditing = false;
+        seedInput = "";
+        seedError = "";
+        damageFlashCounter = 0;
+        pickupFlashCounter = 0;
     }
 
     private void drawVictoryScreen() {
@@ -541,7 +582,7 @@ public class UI {
         g2.setColor(new Color(201, 126, 104));
         g2.fillRoundRect(contentX + 3, 163, 78, 3, 3, 3);
 
-        String[] options = { "NUOVA PARTITA", "SEED  ·  PROSSIMAMENTE", "ESCI" };
+        String[] options = { "NUOVA PARTITA", "SEED PERSONALIZZATO", "ESCI" };
         int menuY = 228;
         int menuWidth = 330;
         for (int index = 0; index < options.length; index++) {
@@ -561,13 +602,99 @@ public class UI {
             g2.drawString(options[index], contentX + 45, optionY);
         }
 
+        g2.setFont(g2.getFont().deriveFont(Font.PLAIN, 12F));
+        g2.setColor(new Color(145, 142, 150));
+        g2.drawString("SEED ATTUALE  " + Variable.SEED, contentX + 4, 404);
+
         g2.setColor(new Color(255, 255, 255, 24));
         g2.fillRect(0, gp.logicalHeight - 55, gp.logicalWidth, 55);
         g2.setFont(g2.getFont().deriveFont(Font.PLAIN, 13F));
         g2.setColor(new Color(168, 164, 169));
         String controls = "WASD  MOVIMENTO     FRECCE  SPARO     F11  SCHERMO INTERO";
         g2.drawString(controls, getXforCenteredText(controls), gp.logicalHeight - 24);
+        if (seedEditing) {
+            drawSeedEditor();
+        }
         g2.setStroke(new BasicStroke(1F));
+    }
+
+    public boolean isSeedEditing() {
+        return seedEditing;
+    }
+
+    public boolean canInsertSeedMinus() {
+        return seedInput.isEmpty();
+    }
+
+    public void beginSeedEditing() {
+        seedEditing = true;
+        seedInput = "";
+        seedError = "";
+    }
+
+    public void cancelSeedEditing() {
+        seedEditing = false;
+        seedError = "";
+    }
+
+    public void appendSeedCharacter(char character) {
+        if (seedInput.length() < 20) {
+            seedInput += character;
+            seedError = "";
+        }
+    }
+
+    public void removeSeedCharacter() {
+        if (!seedInput.isEmpty()) {
+            seedInput = seedInput.substring(0, seedInput.length() - 1);
+        }
+        seedError = "";
+    }
+
+    public void confirmSeed() {
+        try {
+            long seed = Long.parseLong(seedInput);
+            seedEditing = false;
+            gp.startNewRun(seed);
+        } catch (NumberFormatException exception) {
+            seedError = "Inserisci un numero intero valido";
+        }
+    }
+
+    private void drawSeedEditor() {
+        g2.setColor(new Color(5, 7, 13, 225));
+        g2.fillRect(0, 0, gp.logicalWidth, gp.logicalHeight);
+        int width = 500;
+        int height = 210;
+        int x = (gp.logicalWidth - width) / 2;
+        int y = (gp.logicalHeight - height) / 2;
+        g2.setColor(new Color(24, 25, 37));
+        g2.fillRoundRect(x, y, width, height, 24, 24);
+        g2.setColor(new Color(204, 130, 92));
+        g2.setStroke(new BasicStroke(2F));
+        g2.drawRoundRect(x, y, width, height, 24, 24);
+
+        g2.setFont(g2.getFont().deriveFont(Font.BOLD, 25F));
+        g2.setColor(new Color(246, 232, 211));
+        String title = "SEED DELLA PARTITA";
+        g2.drawString(title, getXforCenteredText(title), y + 45);
+        g2.setColor(new Color(10, 12, 20));
+        g2.fillRoundRect(x + 45, y + 72, width - 90, 48, 12, 12);
+        g2.setFont(g2.getFont().deriveFont(Font.PLAIN, 22F));
+        g2.setColor(Color.WHITE);
+        g2.drawString(seedInput + "|", x + 62, y + 104);
+
+        g2.setFont(g2.getFont().deriveFont(Font.PLAIN, 14F));
+        g2.setColor(seedError.isEmpty()
+                ? new Color(170, 168, 174)
+                : new Color(235, 105, 105));
+        String hint = seedError.isEmpty()
+                ? "INVIO conferma  ·  ESC annulla  ·  BACKSPACE cancella"
+                : seedError;
+        g2.drawString(hint, getXforCenteredText(hint), y + 160);
+        g2.setColor(new Color(190, 180, 180));
+        String explanation = "Lo stesso valore ricrea struttura e contenuti della partita.";
+        g2.drawString(explanation, getXforCenteredText(explanation), y + 188);
     }
 
     private void drawTitleAtmosphere() {

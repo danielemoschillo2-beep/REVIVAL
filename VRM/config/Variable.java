@@ -47,6 +47,38 @@ public final class Variable {
     public static int BASIC_ENEMY_MOVE_FRAMES = 90;
     public static int BASIC_ENEMY_PAUSE_FRAMES = 30;
 
+    // Nemico a distanza: probabilita crescente e statistiche di combattimento.
+    public static int RANGED_ENEMY_FLOOR_1_CHANCE = 20;
+    public static int RANGED_ENEMY_FLOOR_2_CHANCE = 40;
+    public static int RANGED_ENEMY_FLOOR_3_CHANCE = 55;
+    public static int MAX_RANGED_ENEMIES_PER_ROOM = 2;
+    public static int RANGED_ENEMY_SIZE = 40;
+    public static int RANGED_ENEMY_LIFE = 2;
+    public static int RANGED_ENEMY_CONTACT_ATTACK = 1;
+    public static int RANGED_ENEMY_SPEED = 2;
+    public static int RANGED_ENEMY_DETECTION_RANGE = 380;
+    public static int RANGED_ENEMY_PREFERRED_DISTANCE = 210;
+    public static int RANGED_ENEMY_DISTANCE_TOLERANCE = 35;
+    public static int RANGED_ENEMY_SHOT_INTERVAL_FRAMES = 60;
+    public static int RANGED_ENEMY_TELEGRAPH_FRAMES = 14;
+    public static int RANGED_ENEMY_PROJECTILE_DAMAGE = 1;
+    public static int RANGED_ENEMY_PROJECTILE_SIZE = 16;
+    public static float RANGED_ENEMY_PROJECTILE_SPEED = 3F;
+    public static float RANGED_ENEMY_PROJECTILE_RANGE = 250F;
+
+    // Nemico resistente: lento tra una carica e l'altra, ma pericoloso da vicino.
+    public static int HEAVY_ENEMY_FLOOR_1_CHANCE = 10;
+    public static int HEAVY_ENEMY_FLOOR_2_CHANCE = 25;
+    public static int HEAVY_ENEMY_FLOOR_3_CHANCE = 40;
+    public static int MAX_HEAVY_ENEMIES_PER_ROOM = 1;
+    public static int HEAVY_ENEMY_SIZE = 48;
+    public static int HEAVY_ENEMY_LIFE = 3;
+    public static int HEAVY_ENEMY_ATTACK = 2;
+    public static int HEAVY_ENEMY_CHARGE_SPEED = 3;
+    public static int HEAVY_ENEMY_DETECTION_RANGE = 330;
+    public static int HEAVY_ENEMY_CHARGE_FRAMES = 34;
+    public static int HEAVY_ENEMY_PAUSE_FRAMES = 42;
+
     // Boss e proiettili ostili: valori separati per facilitare il bilanciamento.
     public static int BOSS_SIZE = 72;
     public static int BOSS_FLOOR_1_LIFE = 20;
@@ -77,7 +109,8 @@ public final class Variable {
     public static float BOSS_PROJECTILE_RANGE = 230F;
     public static int BOSS_PROJECTILE_DAMAGE = 2;
 
-    // Durata minima della sequenza finale prima di poter iniziare una nuova partita.
+    // Durata minima della sequenza finale prima di poter iniziare una nuova
+    // partita.
     public static int VICTORY_RESTART_DELAY_FRAMES = 210;
 
     // Proiettili: valori predisposti per la fase dedicata agli spari

@@ -23,6 +23,7 @@ public class Room {
     private final int textureType;
     private final int groundTextureNumber;
     private final RoomContent content;
+    private RoomLayout layout = RoomLayout.EMPTY;
     private RoomState state;
     private RoomVisibility visibility;
     private final EnumSet<DoorDirection> doors = EnumSet.noneOf(DoorDirection.class);
@@ -148,6 +149,17 @@ public class Room {
 
     public RoomContent getContent() {
         return content;
+    }
+
+    public RoomLayout getLayout() {
+        return layout;
+    }
+
+    public void setLayout(RoomLayout layout) {
+        if (layout == null) {
+            throw new IllegalArgumentException("Il layout della stanza non può essere null");
+        }
+        this.layout = layout;
     }
 
     public RoomState getState() {

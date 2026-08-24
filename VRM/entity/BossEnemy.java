@@ -301,9 +301,16 @@ public final class BossEnemy extends Enemy {
             default -> new Color(145, 48, 65);
         };
         int size = Variable.BOSS_SIZE;
+        int warningStart = Math.max(0, getShotInterval() - 16);
+        if (shotCounter >= warningStart) {
+            int pulse = 7 + shotCounter % 8;
+            g2.setColor(new Color(245, 175, 195, 135));
+            g2.drawOval(worldX - pulse, worldY - pulse,
+                    size + pulse * 2, size + pulse * 2);
+        }
         g2.setColor(new Color(25, 20, 30));
         g2.fillOval(worldX - 3, worldY - 3, size + 6, size + 6);
-        g2.setColor(bodyColor);
+        g2.setColor(isHitFlashing() ? Color.WHITE : bodyColor);
         g2.fillOval(worldX, worldY, size, size);
         g2.setColor(new Color(245, 220, 195));
         g2.fillOval(worldX + 17, worldY + 22, 10, 12);

@@ -160,9 +160,14 @@ public class GamePanel extends JPanel implements Runnable {
     }
 
     public void startNewRun() {
+        startNewRun(System.currentTimeMillis());
+    }
+
+    public void startNewRun(long seed) {
         // Una nuova partita ricrea seed, dungeon, contenuti e giocatore.
         stopMusic();
-        Variable.resetRandom(System.currentTimeMillis());
+        Variable.RANDOM_MAP_GENERATION = true;
+        Variable.resetRandom(seed);
         entityManager.clearCurrentRoomContent();
         player = new Player(this, keyHandler);
         roomManager = new RoomManager(this);

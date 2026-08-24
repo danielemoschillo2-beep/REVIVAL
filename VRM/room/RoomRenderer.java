@@ -36,6 +36,7 @@ public class RoomRenderer {
         RoomTextureSet textureSet = getTextureSet(room);
 
         drawFloor(g2, walkableBounds, floorColor, roomOffsetX, roomOffsetY, textureSet);
+        drawObstacles(g2, room, roomOffsetX, roomOffsetY);
 
         for (int row = 0; row < geometry.getRows(); row++) {
             for (int col = 0; col < geometry.getColumns(); col++) {
@@ -51,6 +52,23 @@ public class RoomRenderer {
         for (DoorDirection direction : room.getDoors()) {
             drawDoor(g2, geometry.getDoorPixelBounds(direction, gp.tileSize),
                     room.getDoorState(direction), roomOffsetX, roomOffsetY);
+        }
+    }
+
+    private void drawObstacles(Graphics2D g2, Room room, int offsetX, int offsetY) {
+        for (Rectangle obstacle : room.getLayout().getObstacles()) {
+            int x = offsetX + obstacle.x * gp.tileSize;
+            int y = offsetY + obstacle.y * gp.tileSize;
+            int width = obstacle.width * gp.tileSize;
+            int height = obstacle.height * gp.tileSize;
+
+            // Rappresentazione provvisoria sostituibile con rocce o arredi texturizzati.
+            g2.setColor(new Color(20, 18, 22, 125));
+            g2.fillRoundRect(x + 5, y + 8, width - 8, height - 8, 12, 12);
+            g2.setColor(new Color(82, 73, 72));
+            g2.fillRoundRect(x + 4, y + 3, width - 8, height - 10, 12, 12);
+            g2.setColor(new Color(145, 125, 112));
+            g2.drawRoundRect(x + 4, y + 3, width - 8, height - 10, 12, 12);
         }
     }
 

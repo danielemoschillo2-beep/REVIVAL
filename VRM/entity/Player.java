@@ -300,9 +300,13 @@ public class Player extends Entity {
         if (reward instanceof Item item && acquireItem(item)) {
             gp.entityManager.takeReward();
             gp.ui.addMessage("Ottenuto: " + item.getDisplayName());
+            gp.ui.showPickupFeedback();
+            gp.playSE(2);
         } else if (reward instanceof CoinPickup coin && coin.collect(this)) {
             gp.entityManager.takeReward();
             gp.ui.addMessage("Moneta raccolta");
+            gp.ui.showPickupFeedback();
+            gp.playSE(1);
         }
     }
 
@@ -398,6 +402,9 @@ public class Player extends Entity {
         life = Math.max(0, life - damage);
         invincible = true;
         gp.playSE(6);
+        if (damage > 0) {
+            gp.ui.showDamageFeedback();
+        }
         return true;
     }
 

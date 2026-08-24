@@ -54,6 +54,9 @@ public abstract class Enemy extends Entity {
     }
 
     protected final void updateTemporaryStates() {
+        if (hitFlashCounter > 0) {
+            hitFlashCounter--;
+        }
         if (invincible && ++invincibleCounter > 38) {
             invincible = false;
             invincibleCounter = 0;

@@ -38,7 +38,7 @@ public class KeyHandler implements KeyListener {
 
         // Menu principale
         if (gp.gameState == gp.titleState) {
-            titleState(code);
+            titleState(code, e.getKeyChar());
         }
 
         // palyState
@@ -63,7 +63,21 @@ public class KeyHandler implements KeyListener {
 
     }
 
-    public void titleState(int code) {
+    public void titleState(int code, char keyChar) {
+
+        if (gp.ui.isSeedEditing()) {
+            if (code == KeyEvent.VK_ESCAPE) {
+                gp.ui.cancelSeedEditing();
+            } else if (code == KeyEvent.VK_BACK_SPACE) {
+                gp.ui.removeSeedCharacter();
+            } else if (code == KeyEvent.VK_ENTER) {
+                gp.ui.confirmSeed();
+            } else if (Character.isDigit(keyChar)
+                    || (keyChar == '-' && gp.ui.canInsertSeedMinus())) {
+                gp.ui.appendSeedCharacter(keyChar);
+            }
+            return;
+        }
 
         if (code == KeyEvent.VK_W) {
             gp.ui.commandNum--;
@@ -83,7 +97,7 @@ public class KeyHandler implements KeyListener {
                 gp.playMusic(0);
             }
             if (gp.ui.commandNum == 1) {
-                // DOPO
+                gp.ui.beginSeedEditing();
             }
             if (gp.ui.commandNum == 2) {
                 System.exit(0);

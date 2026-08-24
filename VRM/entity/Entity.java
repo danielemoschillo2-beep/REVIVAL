@@ -39,6 +39,7 @@ public class Entity {
 
     public boolean invincible = false;
     public int invincibleCounter = 0;
+    protected int hitFlashCounter;
 
     int dyingCounter = 0;
 
@@ -70,7 +71,11 @@ public class Entity {
     }
 
     public void damageReaction() {
+        hitFlashCounter = 8;
+    }
 
+    protected final boolean isHitFlashing() {
+        return hitFlashCounter > 0;
     }
 
     /** Indica se l'entita usa un breve intervallo di invulnerabilita dopo un colpo. */

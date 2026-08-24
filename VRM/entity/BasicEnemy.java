@@ -101,7 +101,7 @@ public final class BasicEnemy extends Enemy {
         }
 
         int size = Variable.BASIC_ENEMY_SIZE;
-        g2.setColor(new Color(180, 48, 56));
+        g2.setColor(isHitFlashing() ? Color.WHITE : new Color(180, 48, 56));
         g2.fillRoundRect(worldX, worldY, size, size, 8, 8);
         g2.setColor(new Color(255, 220, 180));
         g2.drawLine(worldX + 8, worldY + 8, worldX + size - 8, worldY + size - 8);

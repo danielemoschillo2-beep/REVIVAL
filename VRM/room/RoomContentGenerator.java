@@ -10,6 +10,9 @@ import java.util.Random;
 import VRM.config.Variable;
 import VRM.entity.BasicEnemy;
 import VRM.entity.BossEnemy;
+import VRM.entity.Enemy;
+import VRM.entity.HeavyEnemy;
+import VRM.entity.RangedEnemy;
 import VRM.item.StatItem;
 import VRM.item.StatItem.Effect;
 import VRM.item.ShopOffer;
@@ -29,8 +32,11 @@ public final class RoomContentGenerator {
     }
 
     public void populate(Dungeon dungeon) {
+        RoomLayoutGenerator layoutGenerator = new RoomLayoutGenerator();
         for (Floor floor : dungeon.getFloors()) {
             for (Room room : floor.getRoomMap().getRooms()) {
+                // Il layout viene assegnato prima degli spawn e resta legato al seed.
+                room.setLayout(layoutGenerator.generate(floor, room));
                 if (room.getType() == RoomType.COMBAT && Variable.ENABLE_COMBAT_ENEMIES) {
                     populateCombatRoom(floor, room);
                 } else if (room.getType() == RoomType.REWARD) {
@@ -112,9 +118,42 @@ public final class RoomContentGenerator {
         int requestedEnemies = minimum + random.nextInt(maximum - minimum + 1);
         int enemyCount = Math.min(requestedEnemies, spawnTiles.size());
 
+        int rangedEnemies = 0;
+        int heavyEnemies = 0;
+        int rangedChance = rangedChanceForFloor(floor.getFloorNumber());
+        int heavyChance = heavyChanceForFloor(floor.getFloorNumber());
         for (int index = 0; index < enemyCount; index++) {
-            room.getContent().addEnemy(createEnemy(spawnTiles.get(index), room.getGeometry()));
+            EnemyKind kind = EnemyKind.BASIC;
+            if (heavyEnemies < Math.max(0, Variable.MAX_HEAVY_ENEMIES_PER_ROOM)
+                    && random.nextInt(100) < heavyChance) {
+                kind = EnemyKind.HEAVY;
+                heavyEnemies++;
+            } else if (rangedEnemies < Math.max(0, Variable.MAX_RANGED_ENEMIES_PER_ROOM)
+                    && random.nextInt(100) < rangedChance) {
+                kind = EnemyKind.RANGED;
+                rangedEnemies++;
+            }
+            room.getContent().addEnemy(createEnemy(
+                    spawnTiles.get(index), room.getGeometry(), kind));
         }
+    }
+
+    private int rangedChanceForFloor(int floorNumber) {
+        int chance = switch (floorNumber) {
+            case 1 -> Variable.RANGED_ENEMY_FLOOR_1_CHANCE;
+            case 2 -> Variable.RANGED_ENEMY_FLOOR_2_CHANCE;
+            default -> Variable.RANGED_ENEMY_FLOOR_3_CHANCE;
+        };
+        return Math.max(0, Math.min(100, chance));
+    }
+
+    private int heavyChanceForFloor(int floorNumber) {
+        int chance = switch (floorNumber) {
+            case 1 -> Variable.HEAVY_ENEMY_FLOOR_1_CHANCE;
+            case 2 -> Variable.HEAVY_ENEMY_FLOOR_2_CHANCE;
+            default -> Variable.HEAVY_ENEMY_FLOOR_3_CHANCE;
+        };
+        return Math.max(0, Math.min(100, chance));
     }
 
     private List<Point> findValidSpawnTiles(Room room) {
@@ -125,7 +164,8 @@ public final class RoomContentGenerator {
         for (int y = area.y + 1; y < area.y + area.height - 1; y++) {
             for (int x = area.x + 1; x < area.x + area.width - 1; x++) {
                 Point candidate = new Point(x, y);
-                if (isFarEnoughFromEntrances(candidate, room)) {
+                if (!room.getLayout().isTileBlocked(x, y)
+                        && isFarEnoughFromEntrances(candidate, room)) {
                     validTiles.add(candidate);
                 }
             }
@@ -148,14 +188,27 @@ public final class RoomContentGenerator {
         return true;
     }
 
-    private BasicEnemy createEnemy(Point tile, RoomGeometry geometry) {
+    private Enemy createEnemy(Point tile, RoomGeometry geometry, EnemyKind kind) {
         // Il calcolo non dipende da RoomManager, che in questa fase è ancora in costruzione.
         int roomOffsetX = (gp.logicalWidth - geometry.getColumns() * gp.tileSize) / 2;
         int roomOffsetY = (gp.logicalHeight - geometry.getRows() * gp.tileSize) / 2;
-        int inset = (gp.tileSize - Variable.BASIC_ENEMY_SIZE) / 2;
+        int size = switch (kind) {
+            case BASIC -> Variable.BASIC_ENEMY_SIZE;
+            case RANGED -> Variable.RANGED_ENEMY_SIZE;
+            case HEAVY -> Variable.HEAVY_ENEMY_SIZE;
+        };
+        int inset = (gp.tileSize - size) / 2;
         int x = roomOffsetX + tile.x * gp.tileSize + inset;
         int y = roomOffsetY + tile.y * gp.tileSize + inset;
-        return new BasicEnemy(gp, x, y);
+        return switch (kind) {
+            case BASIC -> new BasicEnemy(gp, x, y);
+            case RANGED -> new RangedEnemy(gp, x, y);
+            case HEAVY -> new HeavyEnemy(gp, x, y);
+        };
+    }
+
+    private enum EnemyKind {
+        BASIC, RANGED, HEAVY
     }
 
     private Point centerEntityInTile(Point tile, RoomGeometry geometry, int size) {

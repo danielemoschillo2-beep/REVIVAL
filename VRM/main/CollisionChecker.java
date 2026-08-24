@@ -76,7 +76,8 @@ public class CollisionChecker {
                 walkableTiles.height * gp.tileSize);
 
         if (walkablePixels.contains(x, y)) {
-            return true;
+            // Gli ostacoli del layout condividono il sistema di collisione della stanza.
+            return !room.getLayout().isPixelPointBlocked(x, y, gp.tileSize);
         }
 
         for (DoorDirection direction : room.getDoors()) {
@@ -190,6 +191,33 @@ public class CollisionChecker {
         }
 
         return collidedEntity;
+    }
+
+    /** Verifica una traslazione libera senza dipendere dalle quattro direzioni cardinali. */
+    public boolean isEntityMovementBlocked(Entity entity, List<Entity> targets,
+            int separation, int deltaX, int deltaY) {
+        Rectangle nextBounds = new Rectangle(
+                entity.worldX + entity.solidArea.x + deltaX,
+                entity.worldY + entity.solidArea.y + deltaY,
+                entity.solidArea.width,
+                entity.solidArea.height);
+        int safeSeparation = Math.max(0, separation);
+
+        for (Entity target : targets) {
+            if (target == null || target == entity || !target.alive || target.dying) {
+                continue;
+            }
+            Rectangle targetBounds = new Rectangle(
+                    target.worldX + target.solidArea.x,
+                    target.worldY + target.solidArea.y,
+                    target.solidArea.width,
+                    target.solidArea.height);
+            targetBounds.grow(safeSeparation, safeSeparation);
+            if (nextBounds.intersects(targetBounds)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public boolean checkPlayer(Entity entity) {
