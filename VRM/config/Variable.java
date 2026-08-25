@@ -31,6 +31,7 @@ public final class Variable {
             + Constants.FIRST_GROUND_TEXTURE;
     public static int ROOM_GRID_X = 0;
     public static int ROOM_GRID_Y = 0;
+    public static int ROOM_TRANSITION_FRAMES = 15;
 
     // Bilanciamento provvisorio del primo tipo di nemico
     public static boolean ENABLE_COMBAT_ENEMIES = true;
@@ -78,6 +79,45 @@ public final class Variable {
     public static int HEAVY_ENEMY_DETECTION_RANGE = 330;
     public static int HEAVY_ENEMY_CHARGE_FRAMES = 34;
     public static int HEAVY_ENEMY_PAUSE_FRAMES = 42;
+
+    // Elite corazzato: resistente e dotato di sequenze meno prevedibili.
+    public static int ARMORED_ENEMY_FLOOR_2_CHANCE = 12;
+    public static int ARMORED_ENEMY_FLOOR_3_CHANCE = 22;
+    public static int ARMORED_ENEMY_SIZE = 64;
+    public static int ARMORED_ENEMY_LIFE = 6;
+    public static int ARMORED_ENEMY_ATTACK = 2;
+    public static int ARMORED_ENEMY_SPEED = 1;
+    public static int ARMORED_ENEMY_CHARGE_SPEED = 3;
+    public static int ARMORED_ENEMY_PREPARE_FRAMES = 32;
+    public static int ARMORED_ENEMY_ACTION_FRAMES = 55;
+    public static int ARMORED_ENEMY_CHARGE_FRAMES = 26;
+    public static int ARMORED_ENEMY_FEINT_FRAMES = 14;
+    public static int ARMORED_ENEMY_RADIAL_DISTANCE = 155;
+    public static int ARMORED_RADIAL_PROJECTILE_DAMAGE = 1;
+    public static int ARMORED_RADIAL_PROJECTILE_SIZE = 12;
+    public static float ARMORED_RADIAL_PROJECTILE_SPEED = 3F;
+    public static float ARMORED_RADIAL_PROJECTILE_RANGE = 150F;
+
+    // Elite insidioso: fragile, mobile e capace di dividere i propri colpi.
+    public static int TRICKSTER_ENEMY_FLOOR_2_CHANCE = 10;
+    public static int TRICKSTER_ENEMY_FLOOR_3_CHANCE = 20;
+    public static int MAX_ELITE_ENEMIES_PER_ROOM = 1;
+    public static int TRICKSTER_ENEMY_SIZE = 20;
+    public static int TRICKSTER_ENEMY_LIFE = 2;
+    public static int TRICKSTER_ENEMY_ATTACK = 1;
+    public static int TRICKSTER_ENEMY_SPEED = 2;
+    public static int TRICKSTER_PREFERRED_DISTANCE = 190;
+    public static int TRICKSTER_SHOT_INTERVAL_FRAMES = 90;
+    public static int TRICKSTER_TELEGRAPH_FRAMES = 16;
+    public static int TRICKSTER_REPOSITION_FRAMES = 32;
+    public static int SPLITTING_PROJECTILE_SIZE = 18;
+    public static float SPLITTING_PROJECTILE_SPEED = 2F;
+    public static float SPLITTING_PROJECTILE_RANGE = 220F;
+    public static int SPLITTING_PROJECTILE_SPLIT_FRAMES = 48;
+    public static int SPLIT_PROJECTILE_DAMAGE = 1;
+    public static int SPLIT_PROJECTILE_SIZE = 10;
+    public static float SPLIT_PROJECTILE_SPEED = 3.4F;
+    public static float SPLIT_PROJECTILE_RANGE = 170F;
 
     // Boss e proiettili ostili: valori separati per facilitare il bilanciamento.
     public static int BOSS_SIZE = 72;
@@ -128,6 +168,7 @@ public final class Variable {
     public static float PLAYER_DAMAGE = 1F;
     public static float PLAYER_RANGE = PROJECTILE_RANGE;
     public static float PLAYER_FIRE_SPEED = PROJECTILE_SPEED;
+    public static int PLAYER_WALK_FRAME_DELAY = 8; // Durata di ogni fase della camminata.
 
     // Incrementi provvisori applicati dagli oggetti passivi
     public static float ITEM_DAMAGE_BONUS = 1F;

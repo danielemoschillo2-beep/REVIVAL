@@ -38,6 +38,10 @@ public class Player extends Entity {
     private int shotCooldown;
     private double preciseWorldX;
     private double preciseWorldY;
+    private BufferedImage upWalk2;
+    private BufferedImage downWalk2;
+    private BufferedImage leftWalk2;
+    private BufferedImage rightWalk2;
 
     public Player(GamePanel gp, KeyHandler keyHandler) {
 
@@ -87,16 +91,19 @@ public class Player extends Entity {
     }
 
     public void getPlayerImage() {
-
-        up1 = setup("/VRM/res/player/boy_up_1", gp.tileSize, gp.tileSize);
-        up2 = setup("/VRM/res/player/boy_up_2", gp.tileSize, gp.tileSize);
-        down1 = setup("/VRM/res/player/boy_down_1", gp.tileSize, gp.tileSize);
-        down2 = setup("/VRM/res/player/boy_down_2", gp.tileSize, gp.tileSize);
-        left1 = setup("/VRM/res/player/boy_left_1", gp.tileSize, gp.tileSize);
-        left2 = setup("/VRM/res/player/boy_left_2", gp.tileSize, gp.tileSize);
-        right1 = setup("/VRM/res/player/boy_right_1", gp.tileSize, gp.tileSize);
-        right2 = setup("/VRM/res/player/boy_right_2", gp.tileSize, gp.tileSize);
-
+        String basePath = "/VRM/res/player/revival/";
+        up1 = setup(basePath + "player_up_idle", gp.tileSize, gp.tileSize);
+        up2 = setup(basePath + "player_up_walk_1", gp.tileSize, gp.tileSize);
+        upWalk2 = setup(basePath + "player_up_walk_2", gp.tileSize, gp.tileSize);
+        down1 = setup(basePath + "player_down_idle", gp.tileSize, gp.tileSize);
+        down2 = setup(basePath + "player_down_walk_1", gp.tileSize, gp.tileSize);
+        downWalk2 = setup(basePath + "player_down_walk_2", gp.tileSize, gp.tileSize);
+        left1 = setup(basePath + "player_left_idle", gp.tileSize, gp.tileSize);
+        left2 = setup(basePath + "player_left_walk_1", gp.tileSize, gp.tileSize);
+        leftWalk2 = setup(basePath + "player_left_walk_2", gp.tileSize, gp.tileSize);
+        right1 = setup(basePath + "player_right_idle", gp.tileSize, gp.tileSize);
+        right2 = setup(basePath + "player_right_walk_1", gp.tileSize, gp.tileSize);
+        rightWalk2 = setup(basePath + "player_right_walk_2", gp.tileSize, gp.tileSize);
     }
 
     public void getPlayerAttackImage() {
@@ -134,28 +141,22 @@ public class Player extends Entity {
                 gp.playSE(7);
                 attacking = true;
                 spriteCounter = 0;
+                spriteNum = 1;
             }
 
             attackCanceled = false;
             gp.keyHandler.enterPressed = false;
 
             spriteCounter++;
-            if (spriteCounter > 13) { // fa cambiare l'immagine
-                if (spriteNum == 1) {
-                    spriteNum = 2;
-                } else if (spriteNum == 2) {
-                    spriteNum = 1;
-                }
+            if (spriteCounter >= Math.max(1, Variable.PLAYER_WALK_FRAME_DELAY)) {
+                // Sequenza: fermo, primo passo, fermo, secondo passo.
+                spriteNum = spriteNum >= 4 ? 1 : spriteNum + 1;
                 spriteCounter = 0;
             }
 
         } else {
-            standCounter++;
-
-            if (standCounter == 20) {
-                spriteNum = 1;
-                standCounter = 0;
-            }
+            spriteNum = 1;
+            spriteCounter = 0;
         }
 
         // fuori dallo stato dei testi
@@ -538,12 +539,7 @@ public class Player extends Entity {
         switch (direction) {
             case UP:
                 if (attacking == false) {
-                    if (spriteNum == 1) {
-                        image = up1;
-                    }
-                    if (spriteNum == 2) {
-                        image = up2;
-                    }
+                    image = selectWalkImage(up1, up2, upWalk2);
                 }
                 if (attacking == true) {
                     tempScreenY = worldY - gp.tileSize;
@@ -557,12 +553,7 @@ public class Player extends Entity {
                 break;
             case DOWN:
                 if (attacking == false) {
-                    if (spriteNum == 1) {
-                        image = down1;
-                    }
-                    if (spriteNum == 2) {
-                        image = down2;
-                    }
+                    image = selectWalkImage(down1, down2, downWalk2);
                 }
                 if (attacking == true) {
                     if (spriteNum == 1) {
@@ -575,12 +566,7 @@ public class Player extends Entity {
                 break;
             case RIGHT:
                 if (attacking == false) {
-                    if (spriteNum == 1) {
-                        image = right1;
-                    }
-                    if (spriteNum == 2) {
-                        image = right2;
-                    }
+                    image = selectWalkImage(right1, right2, rightWalk2);
                 }
                 if (attacking == true) {
                     if (spriteNum == 1) {
@@ -593,12 +579,7 @@ public class Player extends Entity {
                 break;
             case LEFT:
                 if (attacking == false) {
-                    if (spriteNum == 1) {
-                        image = left1;
-                    }
-                    if (spriteNum == 2) {
-                        image = left2;
-                    }
+                    image = selectWalkImage(left1, left2, leftWalk2);
                 }
                 if (attacking == true) {
                     tempScreenX = worldX - gp.tileSize;
@@ -625,5 +606,16 @@ public class Player extends Entity {
         // reset AlphaComposite
         g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1f));
 
+    }
+
+    private BufferedImage selectWalkImage(
+            BufferedImage idle, BufferedImage firstStep, BufferedImage secondStep) {
+        if (spriteNum == 2) {
+            return firstStep;
+        }
+        if (spriteNum == 4) {
+            return secondStep;
+        }
+        return idle;
     }
 }

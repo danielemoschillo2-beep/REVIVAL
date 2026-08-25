@@ -14,14 +14,21 @@ public final class RoomContent {
     private final List<Entity> npcs = new ArrayList<>();
     private final List<Entity> enemies = new ArrayList<>();
     private final List<Entity> projectiles = new ArrayList<>();
+    private final List<Entity> pendingProjectiles = new ArrayList<>();
     private final List<ShopOffer> shopOffers = new ArrayList<>();
     private Entity reward;
     private boolean activated;
+    private boolean updatingProjectiles;
 
     public void update() {
         updateEntities(npcs);
         updateEntities(enemies);
+        updatingProjectiles = true;
         updateEntities(projectiles);
+        updatingProjectiles = false;
+        // I proiettili creati da altri proiettili entrano solo a iterazione conclusa.
+        projectiles.addAll(pendingProjectiles);
+        pendingProjectiles.clear();
     }
 
     private void updateEntities(List<Entity> entities) {
@@ -71,7 +78,12 @@ public final class RoomContent {
     }
 
     public void addProjectile(Entity projectile) {
-        projectiles.add(requireEntity(projectile));
+        Entity validProjectile = requireEntity(projectile);
+        if (updatingProjectiles) {
+            pendingProjectiles.add(validProjectile);
+        } else {
+            projectiles.add(validProjectile);
+        }
     }
 
     public void addShopOffer(ShopOffer offer) {
@@ -99,6 +111,7 @@ public final class RoomContent {
 
     public void clearProjectiles() {
         projectiles.clear();
+        pendingProjectiles.clear();
     }
 
     public List<Entity> getObjects() {
@@ -148,6 +161,7 @@ public final class RoomContent {
         npcs.clear();
         enemies.clear();
         projectiles.clear();
+        pendingProjectiles.clear();
         shopOffers.clear();
         reward = null;
         activated = false;

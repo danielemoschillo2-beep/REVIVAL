@@ -21,6 +21,9 @@ public class RoomManager {
     private final Dungeon dungeon;
     private int currentFloorIndex;
     private Room currentRoom;
+    private Room previousRoom;
+    private DoorDirection transitionDirection;
+    private int transitionFrame;
 
     public RoomManager(GamePanel gp) {
         this.gp = gp;
@@ -68,12 +71,48 @@ public class RoomManager {
 
     private void enterRoom(Player player, Room destination, DoorDirection entrance) {
         currentRoom.getContent().clearProjectiles();
+        previousRoom = currentRoom;
+        transitionDirection = entrance.opposite();
+        transitionFrame = 0;
         currentRoom = destination;
         gp.entityManager.useRoomContent(currentRoom.getContent());
         revealCurrentRoomAndNeighbours();
         activateCurrentRoom();
         updateRuntimeCoordinates();
         placePlayerInsideRoom(player, entrance);
+    }
+
+    public boolean isTransitioning() {
+        return previousRoom != null;
+    }
+
+    public void updateTransition() {
+        if (!isTransitioning()) {
+            return;
+        }
+        if (++transitionFrame >= Math.max(1, Variable.ROOM_TRANSITION_FRAMES)) {
+            previousRoom = null;
+            transitionDirection = null;
+            transitionFrame = 0;
+        }
+    }
+
+    public float getTransitionProgress() {
+        if (!isTransitioning()) {
+            return 1F;
+        }
+        float linear = Math.min(1F,
+                (float) transitionFrame / Math.max(1, Variable.ROOM_TRANSITION_FRAMES));
+        // Curva smoothstep: partenza e arrivo meno bruschi dello scorrimento lineare.
+        return linear * linear * (3F - 2F * linear);
+    }
+
+    public Room getPreviousRoom() {
+        return previousRoom;
+    }
+
+    public DoorDirection getTransitionDirection() {
+        return transitionDirection;
     }
 
     private void activateCurrentRoom() {

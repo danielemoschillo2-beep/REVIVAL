@@ -9,10 +9,12 @@ import java.util.Random;
 
 import VRM.config.Variable;
 import VRM.entity.BasicEnemy;
+import VRM.entity.ArmoredEnemy;
 import VRM.entity.BossEnemy;
 import VRM.entity.Enemy;
 import VRM.entity.HeavyEnemy;
 import VRM.entity.RangedEnemy;
+import VRM.entity.TricksterEnemy;
 import VRM.item.StatItem;
 import VRM.item.StatItem.Effect;
 import VRM.item.ShopOffer;
@@ -120,11 +122,22 @@ public final class RoomContentGenerator {
 
         int rangedEnemies = 0;
         int heavyEnemies = 0;
+        int eliteEnemies = 0;
         int rangedChance = rangedChanceForFloor(floor.getFloorNumber());
         int heavyChance = heavyChanceForFloor(floor.getFloorNumber());
+        int armoredChance = armoredChanceForFloor(floor.getFloorNumber());
+        int tricksterChance = tricksterChanceForFloor(floor.getFloorNumber());
         for (int index = 0; index < enemyCount; index++) {
             EnemyKind kind = EnemyKind.BASIC;
-            if (heavyEnemies < Math.max(0, Variable.MAX_HEAVY_ENEMIES_PER_ROOM)
+            if (eliteEnemies < Math.max(0, Variable.MAX_ELITE_ENEMIES_PER_ROOM)
+                    && random.nextInt(100) < armoredChance) {
+                kind = EnemyKind.ARMORED;
+                eliteEnemies++;
+            } else if (eliteEnemies < Math.max(0, Variable.MAX_ELITE_ENEMIES_PER_ROOM)
+                    && random.nextInt(100) < tricksterChance) {
+                kind = EnemyKind.TRICKSTER;
+                eliteEnemies++;
+            } else if (heavyEnemies < Math.max(0, Variable.MAX_HEAVY_ENEMIES_PER_ROOM)
                     && random.nextInt(100) < heavyChance) {
                 kind = EnemyKind.HEAVY;
                 heavyEnemies++;
@@ -134,7 +147,7 @@ public final class RoomContentGenerator {
                 rangedEnemies++;
             }
             room.getContent().addEnemy(createEnemy(
-                    spawnTiles.get(index), room.getGeometry(), kind));
+                    spawnTiles.get(index), room.getGeometry(), kind, random.nextLong()));
         }
     }
 
@@ -156,6 +169,24 @@ public final class RoomContentGenerator {
         return Math.max(0, Math.min(100, chance));
     }
 
+    private int armoredChanceForFloor(int floorNumber) {
+        int chance = switch (floorNumber) {
+            case 1 -> 0;
+            case 2 -> Variable.ARMORED_ENEMY_FLOOR_2_CHANCE;
+            default -> Variable.ARMORED_ENEMY_FLOOR_3_CHANCE;
+        };
+        return Math.max(0, Math.min(100, chance));
+    }
+
+    private int tricksterChanceForFloor(int floorNumber) {
+        int chance = switch (floorNumber) {
+            case 1 -> 0;
+            case 2 -> Variable.TRICKSTER_ENEMY_FLOOR_2_CHANCE;
+            default -> Variable.TRICKSTER_ENEMY_FLOOR_3_CHANCE;
+        };
+        return Math.max(0, Math.min(100, chance));
+    }
+
     private List<Point> findValidSpawnTiles(Room room) {
         Rectangle area = room.getGeometry().getWalkableBounds();
         List<Point> validTiles = new ArrayList<>();
@@ -164,13 +195,26 @@ public final class RoomContentGenerator {
         for (int y = area.y + 1; y < area.y + area.height - 1; y++) {
             for (int x = area.x + 1; x < area.x + area.width - 1; x++) {
                 Point candidate = new Point(x, y);
-                if (!room.getLayout().isTileBlocked(x, y)
+                if (!hasNearbyObstacle(room, x, y)
                         && isFarEnoughFromEntrances(candidate, room)) {
                     validTiles.add(candidate);
                 }
             }
         }
         return validTiles;
+    }
+
+    private boolean hasNearbyObstacle(Room room, int tileX, int tileY) {
+        // Il margine protegge anche le entità più grandi di un singolo tile.
+        for (int offsetY = -1; offsetY <= 1; offsetY++) {
+            for (int offsetX = -1; offsetX <= 1; offsetX++) {
+                if (room.getLayout().isTileBlocked(
+                        tileX + offsetX, tileY + offsetY)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private boolean isFarEnoughFromEntrances(Point candidate, Room room) {
@@ -188,7 +232,8 @@ public final class RoomContentGenerator {
         return true;
     }
 
-    private Enemy createEnemy(Point tile, RoomGeometry geometry, EnemyKind kind) {
+    private Enemy createEnemy(Point tile, RoomGeometry geometry,
+            EnemyKind kind, long behaviorSeed) {
         // Il calcolo non dipende da RoomManager, che in questa fase è ancora in costruzione.
         int roomOffsetX = (gp.logicalWidth - geometry.getColumns() * gp.tileSize) / 2;
         int roomOffsetY = (gp.logicalHeight - geometry.getRows() * gp.tileSize) / 2;
@@ -196,6 +241,8 @@ public final class RoomContentGenerator {
             case BASIC -> Variable.BASIC_ENEMY_SIZE;
             case RANGED -> Variable.RANGED_ENEMY_SIZE;
             case HEAVY -> Variable.HEAVY_ENEMY_SIZE;
+            case ARMORED -> Variable.ARMORED_ENEMY_SIZE;
+            case TRICKSTER -> Variable.TRICKSTER_ENEMY_SIZE;
         };
         int inset = (gp.tileSize - size) / 2;
         int x = roomOffsetX + tile.x * gp.tileSize + inset;
@@ -204,11 +251,13 @@ public final class RoomContentGenerator {
             case BASIC -> new BasicEnemy(gp, x, y);
             case RANGED -> new RangedEnemy(gp, x, y);
             case HEAVY -> new HeavyEnemy(gp, x, y);
+            case ARMORED -> new ArmoredEnemy(gp, x, y, behaviorSeed);
+            case TRICKSTER -> new TricksterEnemy(gp, x, y, behaviorSeed);
         };
     }
 
     private enum EnemyKind {
-        BASIC, RANGED, HEAVY
+        BASIC, RANGED, HEAVY, ARMORED, TRICKSTER
     }
 
     private Point centerEntityInTile(Point tile, RoomGeometry geometry, int size) {

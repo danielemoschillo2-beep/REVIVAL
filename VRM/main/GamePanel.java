@@ -23,6 +23,7 @@ import VRM.room.Floor;
 import VRM.room.RoomManager;
 import VRM.room.RoomMap;
 import VRM.room.RoomRenderer;
+import VRM.room.RoomEnums.DoorDirection;
 
 public class GamePanel extends JPanel implements Runnable {
 
@@ -235,6 +236,11 @@ public class GamePanel extends JPanel implements Runnable {
 
         if (gameState == playState) {
 
+            if (roomManager.isTransitioning()) {
+                roomManager.updateTransition();
+                return;
+            }
+
             // giocatore
             player.update();
             entityManager.update();
@@ -307,30 +313,11 @@ public class GamePanel extends JPanel implements Runnable {
 
         } else {
 
-            // stanza prima delle entità, così non viene disegnata sopra ai personaggi
-            roomRenderer.draw(g2, getCurrentRoom());
-
-            // aggiunge le entità alla lista
-            entityList.add(player);
-
-            entityManager.appendEntitiesTo(entityList);
-
-            // SORT
-            Collections.sort(entityList, new Comparator<Entity>() {
-
-                public int compare(Entity e1, Entity e2) {
-                    int result = Integer.compare(e1.worldY, e2.worldY);
-                    return result;
-                }
-
-            });
-
-            // DISEGNA
-            for (int i = 0; i < entityList.size(); i++) {
-                entityList.get(i).draw(g2);
+            if (roomManager.isTransitioning()) {
+                drawRoomTransition(g2);
+            } else {
+                drawRoomLayer(g2, getCurrentRoom(), true);
             }
-            // LISTA ENTITA' VUOTA
-            entityList.clear();
 
             // UI
             ui.draw(g2);
@@ -373,6 +360,42 @@ public class GamePanel extends JPanel implements Runnable {
                     debugX, debugY + debugLineHeight * 8);
         }
 
+    }
+
+    private void drawRoomTransition(Graphics2D g2) {
+        float progress = roomManager.getTransitionProgress();
+        DoorDirection travelDirection = roomManager.getTransitionDirection();
+        int travelX = travelDirection == DoorDirection.RIGHT ? logicalWidth
+                : travelDirection == DoorDirection.LEFT ? -logicalWidth : 0;
+        int travelY = travelDirection == DoorDirection.DOWN ? logicalHeight
+                : travelDirection == DoorDirection.UP ? -logicalHeight : 0;
+
+        Graphics2D previousGraphics = (Graphics2D) g2.create();
+        previousGraphics.translate(
+                Math.round(-travelX * progress),
+                Math.round(-travelY * progress));
+        drawRoomLayer(previousGraphics, roomManager.getPreviousRoom(), false);
+        previousGraphics.dispose();
+
+        Graphics2D currentGraphics = (Graphics2D) g2.create();
+        currentGraphics.translate(
+                Math.round(travelX * (1F - progress)),
+                Math.round(travelY * (1F - progress)));
+        drawRoomLayer(currentGraphics, getCurrentRoom(), true);
+        currentGraphics.dispose();
+    }
+
+    private void drawRoomLayer(Graphics2D g2, Room room, boolean includePlayer) {
+        roomRenderer.draw(g2, room);
+        if (includePlayer) {
+            entityList.add(player);
+        }
+        room.getContent().appendEntitiesTo(entityList);
+        Collections.sort(entityList, Comparator.comparingInt(entity -> entity.worldY));
+        for (Entity entity : entityList) {
+            entity.draw(g2);
+        }
+        entityList.clear();
     }
 
     public void playMusic(int i) {
