@@ -17,6 +17,9 @@ import VRM.entity.RangedEnemy;
 import VRM.entity.TricksterEnemy;
 import VRM.item.StatItem;
 import VRM.item.StatItem.Effect;
+import VRM.item.HealingItem;
+import VRM.item.Item;
+import VRM.item.LootSystem;
 import VRM.item.ShopOffer;
 import VRM.main.GamePanel;
 import VRM.room.RoomEnums.DoorDirection;
@@ -68,11 +71,11 @@ public final class RoomContentGenerator {
                 ^ SHOP_SEED_MIXER
                 ^ (ROOM_SEED_MIXER * (room.getId() + 1L));
         Random random = new Random(roomSeed);
-        List<Effect> effects = new ArrayList<>(List.of(Effect.values()));
+        List<Effect> effects = new ArrayList<>(LootSystem.getRunItemPool());
         Collections.shuffle(effects, random);
 
         int offerCount = Math.min(
-                Math.max(0, Variable.SHOP_ITEMS_PER_ROOM), effects.size());
+                Math.max(0, Variable.SHOP_ITEMS_PER_ROOM), effects.size() + 1);
         int minimumPrice = Math.max(0, Variable.SHOP_MIN_PRICE);
         int maximumPrice = Math.max(minimumPrice, Variable.SHOP_MAX_PRICE);
         Rectangle area = room.getGeometry().getWalkableBounds();
@@ -83,11 +86,15 @@ public final class RoomContentGenerator {
             double relativeIndex = index - (offerCount - 1) / 2.0;
             int tileX = centerTileX + (int) Math.round(relativeIndex * 3);
             Point position = centerEntityInTile(
-                    new Point(tileX, centerTileY), room.getGeometry(), 32);
-            StatItem item = new StatItem(
-                    gp, effects.get(index), position.x, position.y);
-            int price = minimumPrice
-                    + random.nextInt(maximumPrice - minimumPrice + 1);
+                    new Point(tileX, centerTileY), room.getGeometry(),
+                    Variable.DROPPED_ITEM_SIZE);
+            boolean healingOffer = index == offerCount - 1;
+            Item item = healingOffer
+                    ? new HealingItem(gp, position.x, position.y)
+                    : new StatItem(gp, effects.get(index), position.x, position.y);
+            int price = healingOffer
+                    ? Math.max(0, Variable.SHOP_HEAL_PRICE)
+                    : minimumPrice + random.nextInt(maximumPrice - minimumPrice + 1);
             room.getContent().addShopOffer(new ShopOffer(gp, item, price));
         }
     }
@@ -95,17 +102,17 @@ public final class RoomContentGenerator {
     private void populateRewardRoom(Floor floor, Room room) {
         long roomSeed = floor.getSeed() ^ (ROOM_SEED_MIXER * (room.getId() + 1L));
         Random random = new Random(roomSeed);
-        Effect[] effects = Effect.values();
+        List<Effect> effects = LootSystem.getRunItemPool();
         Rectangle area = room.getGeometry().getWalkableBounds();
         int tileX = area.x + area.width / 2;
         int tileY = area.y + area.height / 2;
-        int size = 32;
+        int size = Variable.DROPPED_ITEM_SIZE;
         int x = (gp.logicalWidth - room.getGeometry().getColumns() * gp.tileSize) / 2
                 + tileX * gp.tileSize + (gp.tileSize - size) / 2;
         int y = (gp.logicalHeight - room.getGeometry().getRows() * gp.tileSize) / 2
                 + tileY * gp.tileSize + (gp.tileSize - size) / 2;
         room.getContent().setReward(
-                new StatItem(gp, effects[random.nextInt(effects.length)], x, y));
+                new StatItem(gp, effects.get(random.nextInt(effects.size())), x, y));
     }
 
     private void populateCombatRoom(Floor floor, Room room) {

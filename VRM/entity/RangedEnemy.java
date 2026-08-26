@@ -8,6 +8,7 @@ import java.awt.Rectangle;
 
 import VRM.config.Variable;
 import VRM.entity.EntityEnums.Direction;
+import VRM.entity.EntityEnums.EnemyRarity;
 import VRM.main.GamePanel;
 
 /** Nemico fragile che controlla la distanza e utilizza proiettili mirati. */
@@ -17,7 +18,7 @@ public final class RangedEnemy extends Enemy {
 
     public RangedEnemy(GamePanel gp, int worldX, int worldY) {
         super(gp, "nemico a distanza", Variable.RANGED_ENEMY_LIFE,
-                Variable.RANGED_ENEMY_CONTACT_ATTACK, 0);
+                Variable.RANGED_ENEMY_CONTACT_ATTACK, 0, EnemyRarity.COMMON);
         this.worldX = worldX;
         this.worldY = worldY;
         speed = Variable.RANGED_ENEMY_SPEED;
@@ -31,28 +32,27 @@ public final class RangedEnemy extends Enemy {
             updateTemporaryStates();
             return;
         }
+        if (shouldPauseForSlow()) {
+            updateTemporaryStates();
+            return;
+        }
 
         double distance = distanceFromPlayer();
-        if (distance <= Math.max(0, Variable.RANGED_ENEMY_DETECTION_RANGE)) {
-            shotCounter++;
-            int interval = Math.max(1, Variable.RANGED_ENEMY_SHOT_INTERVAL_FRAMES);
-            int telegraphStart = Math.max(0,
-                    interval - Variable.RANGED_ENEMY_TELEGRAPH_FRAMES);
+        shotCounter++;
+        int interval = Math.max(1, Variable.RANGED_ENEMY_SHOT_INTERVAL_FRAMES);
+        int telegraphStart = Math.max(0,
+                interval - Variable.RANGED_ENEMY_TELEGRAPH_FRAMES);
 
-            // Durante il preavviso resta fermo, così il tiro può essere anticipato.
-            if (shotCounter < telegraphStart) {
-                updateDistanceMovement(distance);
-            } else {
-                checkStandingContact();
-            }
-
-            if (shotCounter >= interval) {
-                fireAtPlayer();
-                shotCounter = 0;
-            }
+        // Durante il preavviso resta fermo, così il tiro può essere anticipato.
+        if (shotCounter < telegraphStart) {
+            updateDistanceMovement(distance);
         } else {
-            shotCounter = 0;
             checkStandingContact();
+        }
+
+        if (shotCounter >= interval) {
+            fireAtPlayer();
+            shotCounter = 0;
         }
         updateTemporaryStates();
     }

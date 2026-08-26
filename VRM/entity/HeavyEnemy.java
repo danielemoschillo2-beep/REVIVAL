@@ -8,6 +8,7 @@ import java.awt.Rectangle;
 import VRM.config.Variable;
 import VRM.entity.EntityEnums.Direction;
 import VRM.entity.EntityEnums.EnemyState;
+import VRM.entity.EntityEnums.EnemyRarity;
 import VRM.main.GamePanel;
 
 /** Nemico resistente che alterna pause e brevi cariche verso il giocatore. */
@@ -22,7 +23,7 @@ public final class HeavyEnemy extends Enemy {
 
     public HeavyEnemy(GamePanel gp, int worldX, int worldY) {
         super(gp, "nemico resistente", Variable.HEAVY_ENEMY_LIFE,
-                Variable.HEAVY_ENEMY_ATTACK, 0);
+                Variable.HEAVY_ENEMY_ATTACK, 0, EnemyRarity.UNCOMMON);
         this.worldX = worldX;
         this.worldY = worldY;
         preciseX = worldX;
@@ -37,12 +38,12 @@ public final class HeavyEnemy extends Enemy {
             updateTemporaryStates();
             return;
         }
+        if (shouldPauseForSlow()) {
+            updateTemporaryStates();
+            return;
+        }
 
-        if (!isPlayerInRange()) {
-            state = EnemyState.PAUSED;
-            stateCounter = 0;
-            checkStandingContact();
-        } else if (state == EnemyState.PAUSED) {
+        if (state == EnemyState.PAUSED) {
             checkStandingContact();
             if (++stateCounter >= Math.max(0, Variable.HEAVY_ENEMY_PAUSE_FRAMES)) {
                 aimAtPlayer();
@@ -56,13 +57,6 @@ public final class HeavyEnemy extends Enemy {
             }
         }
         updateTemporaryStates();
-    }
-
-    private boolean isPlayerInRange() {
-        long deltaX = playerCenterX() - enemyCenterX();
-        long deltaY = playerCenterY() - enemyCenterY();
-        long range = Math.max(0, Variable.HEAVY_ENEMY_DETECTION_RANGE);
-        return deltaX * deltaX + deltaY * deltaY <= range * range;
     }
 
     private void aimAtPlayer() {

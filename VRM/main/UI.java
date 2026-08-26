@@ -6,9 +6,7 @@ import java.awt.Color;
 import java.awt.Font;
 import java.awt.GradientPaint;
 import java.awt.Graphics2D;
-import java.awt.RadialGradientPaint;
-import java.awt.geom.Arc2D;
-import java.awt.geom.Point2D;
+import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 
@@ -29,6 +27,7 @@ public class UI {
     Font arial_40, arial_80B;
     Font arial_30;
     BufferedImage heart_full, heart_half, heart_blank;
+    private final BufferedImage titleBackground;
     public boolean messageOn = false;
     ArrayList<String> message = new ArrayList<>();
     ArrayList<Integer> messageCounter = new ArrayList<>();
@@ -59,6 +58,8 @@ public class UI {
                 "/VRM/res/oggetti/heart_half.png", gp.tileSize, gp.tileSize);
         heart_blank = gp.resourceLoader.loadImage(
                 "/VRM/res/oggetti/heart_blank.png", gp.tileSize, gp.tileSize);
+        titleBackground = gp.resourceLoader.loadImage(
+                "/VRM/res/ui/title_screen.png", gp.logicalWidth, gp.logicalHeight);
     }
 
     public void addMessage(String text) {
@@ -560,62 +561,80 @@ public class UI {
     }
 
     public void drawTitleScreen() {
-        g2.setPaint(new GradientPaint(0, 0, new Color(8, 12, 23),
-                gp.logicalWidth, gp.logicalHeight, new Color(47, 28, 39)));
-        g2.fillRect(0, 0, gp.logicalWidth, gp.logicalHeight);
-
-        drawTitleAtmosphere();
-        drawRevivalEmblem(205, 250);
-
-        int contentX = 382;
-        g2.setFont(g2.getFont().deriveFont(Font.BOLD, 67F));
-        String title = "REVIVAL";
-        g2.setColor(new Color(3, 5, 11, 165));
-        g2.drawString(title, contentX + 4, 114 + 5);
-        g2.setColor(new Color(246, 232, 211));
-        g2.drawString(title, contentX, 114);
-
-        g2.setFont(g2.getFont().deriveFont(Font.PLAIN, 16F));
-        String subtitle = "ROMPERE IL CICLO, STANZA DOPO STANZA";
-        g2.setColor(new Color(194, 168, 166));
-        g2.drawString(subtitle, contentX + 3, 146);
-        g2.setColor(new Color(201, 126, 104));
-        g2.fillRoundRect(contentX + 3, 163, 78, 3, 3, 3);
+        g2.drawImage(titleBackground, 0, 0, null);
 
         String[] options = { "NUOVA PARTITA", "SEED PERSONALIZZATO", "ESCI" };
-        int menuY = 228;
-        int menuWidth = 330;
         for (int index = 0; index < options.length; index++) {
             boolean selected = commandNum == index;
-            int optionY = menuY + index * 59;
+            Rectangle button = getTitleButtonBounds(index);
             g2.setFont(g2.getFont().deriveFont(selected ? Font.BOLD : Font.PLAIN, 19F));
             if (selected) {
-                g2.setColor(new Color(184, 94, 84, 205));
-                g2.fillRoundRect(contentX, optionY - 30, menuWidth, 43, 12, 12);
-                g2.setColor(new Color(255, 242, 222));
-                g2.fillRoundRect(contentX + 14, optionY - 10, 18, 2, 2, 2);
+                g2.setColor(new Color(194, 91, 54, 225));
             } else {
-                g2.setColor(new Color(18, 20, 31, 155));
-                g2.fillRoundRect(contentX, optionY - 30, menuWidth, 43, 12, 12);
-                g2.setColor(new Color(170, 168, 174));
+                g2.setColor(new Color(16, 18, 25, 205));
             }
-            g2.drawString(options[index], contentX + 45, optionY);
+            g2.fillRoundRect(button.x, button.y, button.width, button.height, 14, 14);
+            g2.setColor(selected ? new Color(255, 244, 225) : new Color(220, 216, 210));
+            int textX = button.x
+                    + (button.width - g2.getFontMetrics().stringWidth(options[index])) / 2;
+            int textY = button.y
+                    + (button.height + g2.getFontMetrics().getAscent()
+                            - g2.getFontMetrics().getDescent()) / 2;
+            g2.drawString(options[index], textX, textY);
         }
 
         g2.setFont(g2.getFont().deriveFont(Font.PLAIN, 12F));
-        g2.setColor(new Color(145, 142, 150));
-        g2.drawString("SEED ATTUALE  " + Variable.SEED, contentX + 4, 404);
-
-        g2.setColor(new Color(255, 255, 255, 24));
-        g2.fillRect(0, gp.logicalHeight - 55, gp.logicalWidth, 55);
-        g2.setFont(g2.getFont().deriveFont(Font.PLAIN, 13F));
-        g2.setColor(new Color(168, 164, 169));
-        String controls = "WASD  MOVIMENTO     FRECCE  SPARO     F11  SCHERMO INTERO";
-        g2.drawString(controls, getXforCenteredText(controls), gp.logicalHeight - 24);
+        g2.setColor(new Color(238, 231, 218));
+        String seed = "SEED ATTUALE  " + Variable.SEED;
+        g2.drawString(seed, getXforCenteredText(seed), 438);
         if (seedEditing) {
             drawSeedEditor();
         }
         g2.setStroke(new BasicStroke(1F));
+    }
+
+    /** Restituisce l'area cliccabile di un'opzione nella risoluzione logica. */
+    public Rectangle getTitleButtonBounds(int index) {
+        int width = 310;
+        int height = 45;
+        int x = (gp.logicalWidth - width) / 2;
+        return new Rectangle(x, 220 + index * 58, width, height);
+    }
+
+    public void selectTitleButtonAt(int x, int y) {
+        if (seedEditing) {
+            return;
+        }
+        for (int index = 0; index < 3; index++) {
+            if (getTitleButtonBounds(index).contains(x, y)) {
+                commandNum = index;
+                return;
+            }
+        }
+    }
+
+    public void clickTitleButtonAt(int x, int y) {
+        if (seedEditing) {
+            return;
+        }
+        for (int index = 0; index < 3; index++) {
+            if (getTitleButtonBounds(index).contains(x, y)) {
+                commandNum = index;
+                activateTitleCommand();
+                return;
+            }
+        }
+    }
+
+    public void activateTitleCommand() {
+        if (commandNum == 0) {
+            gp.gameState = gp.playState;
+            gp.playMusic(0);
+        } else if (commandNum == 1) {
+            beginSeedEditing();
+        } else if (commandNum == 2) {
+            System.exit(0);
+        }
     }
 
     public boolean isSeedEditing() {
@@ -697,54 +716,6 @@ public class UI {
         g2.drawString(explanation, getXforCenteredText(explanation), y + 188);
     }
 
-    private void drawTitleAtmosphere() {
-        RadialGradientPaint glow = new RadialGradientPaint(
-                new Point2D.Float(205, 250), 270F,
-                new float[] { 0F, 0.55F, 1F },
-                new Color[] {
-                        new Color(184, 105, 91, 90),
-                        new Color(73, 52, 72, 38),
-                        new Color(7, 10, 19, 0)
-                });
-        g2.setPaint(glow);
-        g2.fillRect(0, 0, 470, gp.logicalHeight);
-
-        g2.setColor(new Color(225, 210, 195, 17));
-        g2.setStroke(new BasicStroke(1F));
-        for (int x = 18; x < gp.logicalWidth; x += 38) {
-            g2.drawLine(x, 0, x, gp.logicalHeight - 55);
-        }
-        for (int y = 18; y < gp.logicalHeight - 55; y += 38) {
-            g2.drawLine(0, y, gp.logicalWidth, y);
-        }
-    }
-
-    private void drawRevivalEmblem(int centerX, int centerY) {
-        g2.setStroke(new BasicStroke(9F, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        g2.setColor(new Color(8, 10, 18, 145));
-        g2.draw(new Arc2D.Float(centerX - 108, centerY - 108, 216, 216,
-                38, 274, Arc2D.OPEN));
-        g2.setStroke(new BasicStroke(6F, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        g2.setColor(new Color(232, 204, 177, 220));
-        g2.draw(new Arc2D.Float(centerX - 104, centerY - 104, 208, 208,
-                38, 106, Arc2D.OPEN));
-        g2.draw(new Arc2D.Float(centerX - 104, centerY - 104, 208, 208,
-                169, 143, Arc2D.OPEN));
-
-        g2.setColor(new Color(201, 112, 94));
-        g2.fillRoundRect(centerX - 38, centerY - 58, 76, 118, 38, 38);
-        g2.setColor(new Color(21, 20, 29));
-        g2.fillRoundRect(centerX - 21, centerY - 37, 42, 97, 21, 21);
-        g2.setColor(new Color(244, 212, 174));
-        g2.fillOval(centerX - 5, centerY + 5, 10, 10);
-
-        // Il segmento aperto dell'anello anticipa il tema della liberazione.
-        g2.setStroke(new BasicStroke(3F));
-        g2.drawLine(centerX + 70, centerY - 82, centerX + 104, centerY - 116);
-        g2.drawLine(centerX + 82, centerY - 57, centerX + 125, centerY - 70);
-        g2.setStroke(new BasicStroke(1F));
-    }
-
     public void drawPauseScreen() {
 
         g2.setFont(g2.getFont().deriveFont(Font.BOLD, 80F));
@@ -791,7 +762,7 @@ public class UI {
                 "Vel. colpo", "Movimento", "Monete"
         };
         String[] values = {
-                gp.player.life + "/" + gp.player.maxLife,
+                formatHeartUnits(gp.player.life) + "/" + formatHeartUnits(gp.player.maxLife),
                 formatStat(gp.player.getProjectileDamage()),
                 formatStat(gp.player.getFireRate()),
                 formatStat(gp.player.getProjectileRange()),
@@ -849,6 +820,20 @@ public class UI {
             int itemY = slotYstart + itemRow * slotSize;
             gp.player.getCollectedItems().get(i).drawIcon(
                     g2, itemX + 5, itemY + 5, gp.tileSize - 10);
+            int stackCount = gp.player.getItemStackCount(
+                    gp.player.getCollectedItems().get(i));
+            if (stackCount > 1) {
+                String stackLabel = "x" + stackCount;
+                g2.setFont(g2.getFont().deriveFont(Font.BOLD, 14F));
+                int labelWidth = g2.getFontMetrics().stringWidth(stackLabel);
+                int labelX = itemX + gp.tileSize - labelWidth - 2;
+                int labelY = itemY + gp.tileSize - 3;
+                g2.setColor(new Color(15, 15, 20, 220));
+                g2.fillRoundRect(labelX - 3, labelY - 13,
+                        labelWidth + 6, 17, 6, 6);
+                g2.setColor(Color.WHITE);
+                g2.drawString(stackLabel, labelX, labelY);
+            }
         }
 
         int cursorX = slotXstart + (slotSize * slotCol);
@@ -866,7 +851,9 @@ public class UI {
         if (itemIndex < gp.player.getCollectedItems().size()) {
             drawSubWindow(dFrameX, dFrameY, dFrameWidth, dFrameHeight);
             Item item = gp.player.getCollectedItems().get(itemIndex);
-            String title = item.getDisplayName();
+            int stackCount = gp.player.getItemStackCount(item);
+            String title = item.getDisplayName()
+                    + (stackCount > 1 ? " ×" + stackCount : "");
             String body = item.getItemDescription();
 
             final int padding = 20;
@@ -921,6 +908,12 @@ public class UI {
         return value == Math.round(value)
                 ? String.valueOf(Math.round(value))
                 : String.format(java.util.Locale.ROOT, "%.2f", value);
+    }
+
+    private String formatHeartUnits(int halfHearts) {
+        return halfHearts % 2 == 0
+                ? String.valueOf(halfHearts / 2)
+                : (halfHearts / 2) + ".5";
     }
 
     private ArrayList<String> wrapText(String text, java.awt.FontMetrics metrics, int maxWidth) {

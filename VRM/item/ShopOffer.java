@@ -14,7 +14,8 @@ import VRM.main.GamePanel;
 public final class ShopOffer extends Entity {
 
     public enum PurchaseResult {
-        PURCHASED, NOT_ENOUGH_COINS, INVENTORY_FULL, ALREADY_SOLD
+        PURCHASED, NOT_ENOUGH_COINS, INVENTORY_FULL, ITEM_LIMIT,
+        CANNOT_USE, ALREADY_SOLD
     }
 
     private final Item item;
@@ -40,6 +41,13 @@ public final class ShopOffer extends Entity {
         }
         if (player.coin < price) {
             return PurchaseResult.NOT_ENOUGH_COINS;
+        }
+        if (!item.canBeCollected(player)) {
+            return PurchaseResult.CANNOT_USE;
+        }
+        if (item.isStoredInInventory()
+                && player.getItemStackCount(item) >= item.getMaxStacks()) {
+            return PurchaseResult.ITEM_LIMIT;
         }
         if (!player.acquireItem(item)) {
             return PurchaseResult.INVENTORY_FULL;

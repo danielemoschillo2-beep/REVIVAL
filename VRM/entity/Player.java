@@ -7,7 +7,10 @@ import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Random;
 
 import VRM.config.Constants;
 import VRM.config.Variable;
@@ -17,6 +20,7 @@ import VRM.main.GamePanel;
 import VRM.main.KeyHandler;
 import VRM.item.Item;
 import VRM.item.CoinPickup;
+import VRM.item.HealthPickup;
 import VRM.item.ShopOffer;
 import VRM.item.ShopOffer.PurchaseResult;
 
@@ -29,6 +33,7 @@ public class Player extends Entity {
     int standCounter = 0;
     public boolean attackCanceled = false;
     private final List<Item> collectedItems = new ArrayList<>();
+    private final Map<String, Integer> itemStacks = new LinkedHashMap<>();
     public final int maxInventorySize = Constants.INVENTORY_CAPACITY;
     private float projectileDamage;
     private float projectileSpeed;
@@ -36,17 +41,23 @@ public class Player extends Entity {
     private float fireRate;
     private int projectileSize;
     private int shotCooldown;
+    private final Random itemEffectRandom;
+    private int projectileBounces;
+    private int coinDropChanceBonus;
+    private boolean coincidenceEnabled;
+    private boolean frictionEnabled;
+    private boolean reserveEnabled;
+    private long reserveConsumedRoom = Long.MIN_VALUE;
     private double preciseWorldX;
     private double preciseWorldY;
     private BufferedImage upWalk2;
     private BufferedImage downWalk2;
-    private BufferedImage leftWalk2;
-    private BufferedImage rightWalk2;
 
     public Player(GamePanel gp, KeyHandler keyHandler) {
 
         super(gp);
         this.keyHandler = keyHandler;
+        itemEffectRandom = new Random(Variable.SEED ^ 0xA24BAED4963EE407L);
         type = EntityType.PLAYER;
 
         screenX = gp.logicalWidth / 2 - (gp.tileSize / 2);
@@ -100,10 +111,8 @@ public class Player extends Entity {
         downWalk2 = setup(basePath + "player_down_walk_2", gp.tileSize, gp.tileSize);
         left1 = setup(basePath + "player_left_idle", gp.tileSize, gp.tileSize);
         left2 = setup(basePath + "player_left_walk_1", gp.tileSize, gp.tileSize);
-        leftWalk2 = setup(basePath + "player_left_walk_2", gp.tileSize, gp.tileSize);
         right1 = setup(basePath + "player_right_idle", gp.tileSize, gp.tileSize);
         right2 = setup(basePath + "player_right_walk_1", gp.tileSize, gp.tileSize);
-        rightWalk2 = setup(basePath + "player_right_walk_2", gp.tileSize, gp.tileSize);
     }
 
     public void getPlayerAttackImage() {
@@ -131,6 +140,7 @@ public class Player extends Entity {
 
         boolean moving = updateMovement();
         collectRewardIfPresent();
+        collectFloorDrops();
         if (keyHandler.enterPressed
                 && (interactWithFloorExit() || interactWithShop())) {
             keyHandler.enterPressed = false;
@@ -251,6 +261,15 @@ public class Player extends Entity {
                 Math.max(1F, projectileSpeed),
                 Math.max(1F, projectileRange));
         gp.entityManager.addProjectile(projectile);
+        if (coincidenceEnabled
+                && itemEffectRandom.nextInt(100) < Variable.COINCIDENZA_SECOND_SHOT_CHANCE) {
+            gp.entityManager.addProjectile(new Projectile(
+                    gp, this, shotDirection,
+                    Math.max(1, Math.round(projectileDamage)),
+                    Math.max(1, projectileSize),
+                    Math.max(1F, projectileSpeed),
+                    Math.max(1F, projectileRange), gp.tileSize / 3));
+        }
         shotCooldown = Math.max(1,
                 Math.round(Variable.TARGET_FPS / Math.max(0.1F, fireRate)));
     }
@@ -278,6 +297,50 @@ public class Player extends Entity {
 
     public void addMovementSpeed(int amount) {
         speed = Math.max(1, speed + amount);
+    }
+
+    public void addMaxLife(int amount, boolean healAddedLife) {
+        int increase = Math.max(0, amount);
+        maxLife += increase;
+        if (healAddedLife) {
+            life = Math.min(maxLife, life + increase);
+        }
+    }
+
+    public boolean heal(int amount) {
+        if (life >= maxLife || amount <= 0) {
+            return false;
+        }
+        life = Math.min(maxLife, life + amount);
+        return true;
+    }
+
+    public void addProjectileBounce() {
+        projectileBounces++;
+    }
+
+    public void enableCoincidence() {
+        coincidenceEnabled = true;
+    }
+
+    public void enableFriction() {
+        frictionEnabled = true;
+    }
+
+    public void enableReserve() {
+        reserveEnabled = true;
+    }
+
+    public void addCoinDropChance(int amount) {
+        coinDropChanceBonus = Math.max(0, coinDropChanceBonus + amount);
+    }
+
+    public int getProjectileBounces() {
+        return projectileBounces;
+    }
+
+    public int getCoinDropChanceBonus() {
+        return coinDropChanceBonus;
     }
 
     private void collectRewardIfPresent() {
@@ -312,11 +375,73 @@ public class Player extends Entity {
     }
 
     public boolean acquireItem(Item item) {
-        if (item == null || collectedItems.size() >= maxInventorySize || !item.collect(this)) {
+        if (!canAcquireItem(item) || !item.collect(this)) {
             return false;
         }
-        collectedItems.add(item);
+        if (item.isStoredInInventory()) {
+            int previousCount = itemStacks.getOrDefault(item.getId(), 0);
+            itemStacks.put(item.getId(), previousCount + 1);
+            // Una nuova copia aggiorna il contatore senza consumare un altro slot.
+            if (previousCount == 0) {
+                collectedItems.add(item);
+            }
+        }
         return true;
+    }
+
+    public boolean canAcquireItem(Item item) {
+        if (item == null || !item.canBeCollected(this)) {
+            return false;
+        }
+        if (!item.isStoredInInventory()) {
+            return true;
+        }
+        int currentStacks = getItemStackCount(item.getId());
+        if (currentStacks >= item.getMaxStacks()) {
+            return false;
+        }
+        return currentStacks > 0 || collectedItems.size() < maxInventorySize;
+    }
+
+    public int getItemStackCount(String itemId) {
+        return itemStacks.getOrDefault(itemId, 0);
+    }
+
+    public int getItemStackCount(Item item) {
+        return item == null ? 0 : getItemStackCount(item.getId());
+    }
+
+    private void collectFloorDrops() {
+        Rectangle playerBounds = new Rectangle(
+                worldX + solidArea.x, worldY + solidArea.y,
+                solidArea.width, solidArea.height);
+
+        for (Entity drop : new ArrayList<>(gp.entityManager.getObjects())) {
+            if (drop.isDropAnimationPlaying()) {
+                continue;
+            }
+            Rectangle dropBounds = new Rectangle(
+                    drop.worldX + drop.solidArea.x, drop.worldY + drop.solidArea.y,
+                    drop.solidArea.width, drop.solidArea.height);
+            if (!playerBounds.intersects(dropBounds)) {
+                continue;
+            }
+
+            boolean collected = false;
+            if (drop instanceof CoinPickup coinPickup) {
+                collected = coinPickup.collect(this);
+            } else if (drop instanceof HealthPickup healthPickup) {
+                collected = healthPickup.collect(this);
+            } else if (drop instanceof Item item) {
+                collected = acquireItem(item);
+            }
+            if (collected) {
+                gp.entityManager.removeObject(drop);
+                gp.ui.addMessage("Raccolto: " + drop.name);
+                gp.ui.showPickupFeedback();
+                gp.playSE(2);
+            }
+        }
     }
 
     private boolean interactWithShop() {
@@ -344,6 +469,8 @@ public class Player extends Entity {
                 }
                 case NOT_ENOUGH_COINS -> gp.ui.addMessage("Monete insufficienti");
                 case INVENTORY_FULL -> gp.ui.addMessage("Inventario pieno");
+                case ITEM_LIMIT -> gp.ui.addMessage("Limite dell'oggetto raggiunto");
+                case CANNOT_USE -> gp.ui.addMessage("Non puoi usare questa offerta ora");
                 case ALREADY_SOLD -> { }
             }
             return true;
@@ -399,7 +526,15 @@ public class Player extends Entity {
         if (invincible) {
             return false;
         }
-        int damage = Math.max(0, rawDamage - defense);
+        int adjustedDamage = rawDamage;
+        long roomKey = ((long) gp.getCurrentFloor().getFloorNumber() << 32)
+                ^ gp.getCurrentRoom().getId();
+        if (reserveEnabled && reserveConsumedRoom != roomKey && adjustedDamage > 0) {
+            adjustedDamage--;
+            reserveConsumedRoom = roomKey;
+            gp.ui.addMessage("Riserva assorbe mezzo cuore");
+        }
+        int damage = Math.max(0, adjustedDamage - defense);
         life = Math.max(0, life - damage);
         invincible = true;
         gp.playSE(6);
@@ -515,9 +650,16 @@ public class Player extends Entity {
                 // Solo le entita che prevedono i-frame diventano temporaneamente invulnerabili.
                 monster.invincible = monster.usesDamageInvulnerability();
                 monster.damageReaction();
+                if (frictionEnabled && monster instanceof Enemy enemy) {
+                    enemy.applySlow(Variable.ATTRITO_SLOW_FRAMES);
+                }
 
                 if (monster.life <= 0) {
-                    monster.dying = true;
+                    if (monster instanceof Enemy enemy) {
+                        enemy.defeat();
+                    } else {
+                        monster.dying = true;
+                    }
                     gp.ui.addMessage("Eliminato: " + monster.name);
                 }
             }
@@ -566,7 +708,8 @@ public class Player extends Entity {
                 break;
             case RIGHT:
                 if (attacking == false) {
-                    image = selectWalkImage(right1, right2, rightWalk2);
+                    // Le pose laterali alternano fermo e passo senza frame disallineati.
+                    image = selectWalkImage(right1, right2, right2);
                 }
                 if (attacking == true) {
                     if (spriteNum == 1) {
@@ -579,7 +722,7 @@ public class Player extends Entity {
                 break;
             case LEFT:
                 if (attacking == false) {
-                    image = selectWalkImage(left1, left2, leftWalk2);
+                    image = selectWalkImage(left1, left2, left2);
                 }
                 if (attacking == true) {
                     tempScreenX = worldX - gp.tileSize;

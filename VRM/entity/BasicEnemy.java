@@ -8,6 +8,7 @@ import java.awt.Rectangle;
 import VRM.config.Variable;
 import VRM.entity.EntityEnums.Direction;
 import VRM.entity.EntityEnums.EnemyState;
+import VRM.entity.EntityEnums.EnemyRarity;
 import VRM.main.GamePanel;
 
 /** Primo nemico concreto: alterna inseguimento e brevi pause. */
@@ -18,7 +19,8 @@ public final class BasicEnemy extends Enemy {
 
     public BasicEnemy(GamePanel gp, int worldX, int worldY) {
         super(gp, "nemico base", Variable.BASIC_ENEMY_LIFE,
-                Variable.BASIC_ENEMY_ATTACK, Variable.BASIC_ENEMY_DEFENSE);
+                Variable.BASIC_ENEMY_ATTACK, Variable.BASIC_ENEMY_DEFENSE,
+                EnemyRarity.COMMON);
         this.worldX = worldX;
         this.worldY = worldY;
         speed = Variable.BASIC_ENEMY_SPEED;
@@ -32,12 +34,12 @@ public final class BasicEnemy extends Enemy {
             updateTemporaryStates();
             return;
         }
+        if (shouldPauseForSlow()) {
+            updateTemporaryStates();
+            return;
+        }
 
-        if (!isPlayerInDetectionRange()) {
-            state = EnemyState.IDLE;
-            stateCounter = 0;
-            checkStandingContact();
-        } else if (state == EnemyState.PAUSED) {
+        if (state == EnemyState.PAUSED) {
             checkStandingContact();
             if (++stateCounter >= Math.max(0, Variable.BASIC_ENEMY_PAUSE_FRAMES)) {
                 changeState(EnemyState.CHASING);
@@ -50,19 +52,6 @@ public final class BasicEnemy extends Enemy {
             }
         }
         updateTemporaryStates();
-    }
-
-    private boolean isPlayerInDetectionRange() {
-        int enemyCenterX = worldX + solidArea.x + solidArea.width / 2;
-        int enemyCenterY = worldY + solidArea.y + solidArea.height / 2;
-        int playerCenterX = gp.player.worldX + gp.player.solidArea.x
-                + gp.player.solidArea.width / 2;
-        int playerCenterY = gp.player.worldY + gp.player.solidArea.y
-                + gp.player.solidArea.height / 2;
-        long deltaX = playerCenterX - enemyCenterX;
-        long deltaY = playerCenterY - enemyCenterY;
-        long range = Math.max(0, Variable.BASIC_ENEMY_DETECTION_RANGE);
-        return deltaX * deltaX + deltaY * deltaY <= range * range;
     }
 
     private void moveTowardPlayer() {

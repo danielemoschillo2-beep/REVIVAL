@@ -21,6 +21,7 @@ public final class RoomContent {
     private boolean updatingProjectiles;
 
     public void update() {
+        updateEntities(objects);
         updateEntities(npcs);
         updateEntities(enemies);
         updatingProjectiles = true;
@@ -67,6 +68,10 @@ public final class RoomContent {
 
     public void addObject(Entity object) {
         objects.add(requireEntity(object));
+    }
+
+    public void removeObject(Entity object) {
+        objects.remove(object);
     }
 
     public void addNpc(Entity npc) {

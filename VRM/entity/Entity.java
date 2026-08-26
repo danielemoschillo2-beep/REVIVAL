@@ -7,6 +7,7 @@ import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 
 import VRM.main.GamePanel;
+import VRM.config.Variable;
 import VRM.entity.EntityEnums.Direction;
 import VRM.entity.EntityEnums.EntityType;
 
@@ -40,6 +41,11 @@ public class Entity {
     public boolean invincible = false;
     public int invincibleCounter = 0;
     protected int hitFlashCounter;
+
+    private boolean dropAnimationPlaying;
+    private int dropAnimationCounter;
+    private int dropStartOffsetX;
+    private int dropStartOffsetY;
 
     int dyingCounter = 0;
 
@@ -155,6 +161,63 @@ public class Entity {
                 invincibleCounter = 0;
             }
         }
+    }
+
+    /** Fa partire il bottino dal centro del nemico e lo accompagna al punto finale. */
+    public final void startDropAnimation(int sourceX, int sourceY) {
+        dropAnimationPlaying = true;
+        dropAnimationCounter = 0;
+        dropStartOffsetX = sourceX - worldX;
+        dropStartOffsetY = sourceY - worldY;
+    }
+
+    protected final void updateDropAnimation() {
+        if (!dropAnimationPlaying) {
+            return;
+        }
+        dropAnimationCounter++;
+        int totalFrames = Math.max(1, Variable.DROP_ANIMATION_FRAMES)
+                + Math.max(0, Variable.DROP_BOUNCE_FRAMES);
+        if (dropAnimationCounter >= totalFrames) {
+            dropAnimationPlaying = false;
+            dropAnimationCounter = 0;
+        }
+    }
+
+    public final boolean isDropAnimationPlaying() {
+        return dropAnimationPlaying;
+    }
+
+    protected final int getDropDrawX() {
+        float progress = mainDropProgress();
+        return worldX + Math.round(dropStartOffsetX * (1F - progress));
+    }
+
+    protected final int getDropDrawY() {
+        int mainFrames = Math.max(1, Variable.DROP_ANIMATION_FRAMES);
+        if (dropAnimationCounter <= mainFrames) {
+            float progress = mainDropProgress();
+            int travelOffset = Math.round(dropStartOffsetY * (1F - progress));
+            int arcOffset = Math.round(-4F * Variable.DROP_ANIMATION_HEIGHT
+                    * progress * (1F - progress));
+            return worldY + travelOffset + arcOffset;
+        }
+
+        // Dopo il primo contatto con il terreno viene eseguito un rimbalzo minore.
+        int bounceFrames = Math.max(1, Variable.DROP_BOUNCE_FRAMES);
+        float bounceProgress = Math.min(1F,
+                (dropAnimationCounter - mainFrames) / (float) bounceFrames);
+        int bounceOffset = Math.round(-4F * Variable.DROP_BOUNCE_HEIGHT
+                * bounceProgress * (1F - bounceProgress));
+        return worldY + bounceOffset;
+    }
+
+    private float mainDropProgress() {
+        if (!dropAnimationPlaying) {
+            return 1F;
+        }
+        return Math.min(1F, dropAnimationCounter
+                / (float) Math.max(1, Variable.DROP_ANIMATION_FRAMES));
     }
 
     public void draw(Graphics2D g2) {

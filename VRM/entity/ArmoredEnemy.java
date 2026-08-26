@@ -8,6 +8,7 @@ import java.util.Random;
 
 import VRM.config.Variable;
 import VRM.entity.EntityEnums.Direction;
+import VRM.entity.EntityEnums.EnemyRarity;
 import VRM.main.GamePanel;
 
 /** Elite resistente che alterna inseguimenti, finte, cariche e attacchi radiali. */
@@ -25,7 +26,7 @@ public final class ArmoredEnemy extends Enemy {
 
     public ArmoredEnemy(GamePanel gp, int worldX, int worldY, long behaviorSeed) {
         super(gp, "corazzato instabile", Variable.ARMORED_ENEMY_LIFE,
-                Variable.ARMORED_ENEMY_ATTACK, 0);
+                Variable.ARMORED_ENEMY_ATTACK, 0, EnemyRarity.RARE);
         this.worldX = worldX;
         this.worldY = worldY;
         preciseX = worldX;
@@ -39,6 +40,10 @@ public final class ArmoredEnemy extends Enemy {
     @Override
     public void update() {
         if (dying) {
+            updateTemporaryStates();
+            return;
+        }
+        if (shouldPauseForSlow()) {
             updateTemporaryStates();
             return;
         }

@@ -7,6 +7,7 @@ import java.awt.Rectangle;
 
 import VRM.config.Variable;
 import VRM.entity.EntityEnums.Direction;
+import VRM.entity.EntityEnums.EnemyRarity;
 import VRM.main.GamePanel;
 
 /** Boss con comportamento e schemi di attacco differenziati per piano. */
@@ -24,7 +25,7 @@ public final class BossEnemy extends Enemy {
     public BossEnemy(GamePanel gp, int worldX, int worldY, int floorNumber) {
         super(gp, "Custode del piano " + floorNumber,
                 lifeForFloor(floorNumber),
-                Variable.BOSS_ATTACK, 0);
+                Variable.BOSS_ATTACK, 0, EnemyRarity.BOSS);
         this.worldX = worldX;
         this.worldY = worldY;
         this.floorNumber = floorNumber;

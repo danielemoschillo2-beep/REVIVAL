@@ -44,7 +44,6 @@ public final class Variable {
     public static int BASIC_ENEMY_DEFENSE = 0;
     public static int BASIC_ENEMY_SPEED = 2;
     public static int ENEMY_MIN_SEPARATION = 12;
-    public static int BASIC_ENEMY_DETECTION_RANGE = 300;
     public static int BASIC_ENEMY_MOVE_FRAMES = 90;
     public static int BASIC_ENEMY_PAUSE_FRAMES = 30;
 
@@ -57,7 +56,6 @@ public final class Variable {
     public static int RANGED_ENEMY_LIFE = 2;
     public static int RANGED_ENEMY_CONTACT_ATTACK = 1;
     public static int RANGED_ENEMY_SPEED = 2;
-    public static int RANGED_ENEMY_DETECTION_RANGE = 380;
     public static int RANGED_ENEMY_PREFERRED_DISTANCE = 210;
     public static int RANGED_ENEMY_DISTANCE_TOLERANCE = 35;
     public static int RANGED_ENEMY_SHOT_INTERVAL_FRAMES = 60;
@@ -76,7 +74,6 @@ public final class Variable {
     public static int HEAVY_ENEMY_LIFE = 3;
     public static int HEAVY_ENEMY_ATTACK = 2;
     public static int HEAVY_ENEMY_CHARGE_SPEED = 3;
-    public static int HEAVY_ENEMY_DETECTION_RANGE = 330;
     public static int HEAVY_ENEMY_CHARGE_FRAMES = 34;
     public static int HEAVY_ENEMY_PAUSE_FRAMES = 42;
 
@@ -154,15 +151,15 @@ public final class Variable {
     public static int VICTORY_RESTART_DELAY_FRAMES = 210;
 
     // Proiettili: valori predisposti per la fase dedicata agli spari
-    public static float PROJECTILE_SIZE = 16F;
+    public static float PROJECTILE_SIZE = 23F;
     public static float PROJECTILE_SPEED = 4.5F;
     public static float PROJECTILE_RANGE = 200F;
     public static float PROJECTILE_WAVE_AMPLITUDE = 2.5F;
-    public static float PROJECTILE_ARC_HEIGHT = 8F;
+    public static float PROJECTILE_FLAME_PULSE = 1.8F;
 
     // Statistiche iniziali del giocatore
     public static int PLAYER_START_SPEED = 4;
-    public static int PLAYER_MAX_LIFE = 6;
+    public static int PLAYER_MAX_LIFE = 8; // Otto mezzi cuori equivalgono a quattro cuori.
     public static int PLAYER_START_COINS = 0;
     public static float PLAYER_FIRE_RATE = 3F;
     public static float PLAYER_DAMAGE = 1F;
@@ -175,12 +172,43 @@ public final class Variable {
     public static float ITEM_FIRE_RATE_BONUS = 0.75F;
     public static float ITEM_RANGE_BONUS = 50F;
     public static int ITEM_MOVEMENT_SPEED_BONUS = 1;
+    public static int ITEM_MOVEMENT_SPEED_PENALTY = 1;
+    public static int ITEM_PROJECTILE_SIZE_BONUS = 4;
+    public static int ITEM_MAX_LIFE_BONUS = 2;
+    public static int ITEM_HEALING_AMOUNT = 2;
+
+    // Drop: ogni valore rappresenta una probabilità percentuale indipendente.
+    public static int COMMON_COIN_DROP_CHANCE = 38;
+    public static int UNCOMMON_COIN_DROP_CHANCE = 48;
+    public static int RARE_COIN_DROP_CHANCE = 62;
+    public static int BOSS_COIN_DROP_CHANCE = 100;
+    public static int COMMON_HEART_DROP_CHANCE = 12;
+    public static int UNCOMMON_HEART_DROP_CHANCE = 16;
+    public static int RARE_HEART_DROP_CHANCE = 22;
+    public static int BOSS_HEART_DROP_CHANCE = 35;
+    public static int COMMON_ITEM_DROP_CHANCE = 1;
+    public static int UNCOMMON_ITEM_DROP_CHANCE = 2;
+    public static int RARE_ITEM_DROP_CHANCE = 4;
+    public static int BOSS_ITEM_DROP_CHANCE = 100;
+    public static int COIN_DROP_VALUE = 1;
+    public static int DROPPED_ITEM_SIZE = 44;
+    public static int DROPPED_PICKUP_SIZE = 36;
+    public static int DROP_WALL_MARGIN = 6;
+    public static int DROP_ANIMATION_FRAMES = 30;
+    public static int DROP_ANIMATION_HEIGHT = 42;
+    public static int DROP_BOUNCE_FRAMES = 12;
+    public static int DROP_BOUNCE_HEIGHT = 13;
+    public static int ITEM_TYPES_PER_RUN = 8;
+    public static int OWNED_ITEM_WEIGHT_PERCENT = 35;
+    public static int RESTO_COIN_CHANCE_BONUS = 15;
+    public static int COINCIDENZA_SECOND_SHOT_CHANCE = 18;
+    public static int ATTRITO_SLOW_FRAMES = 60;
 
     // Economia provvisoria dello shop
-    public static int SHOP_ITEMS_PER_ROOM = 2;
-    public static int SHOP_MIN_PRICE = 2;
-    public static int SHOP_MAX_PRICE = 5;
-    public static int COMBAT_COIN_REWARD = 1;
+    public static int SHOP_ITEMS_PER_ROOM = 3;
+    public static int SHOP_MIN_PRICE = 4;
+    public static int SHOP_MAX_PRICE = 7;
+    public static int SHOP_HEAL_PRICE = 2;
     public static int SHOP_INTERACTION_DISTANCE = 18;
     public static int SHOP_TOOLTIP_DISTANCE = 105;
     public static float SHOP_TOOLTIP_ANIMATION_SPEED = 0.12F;

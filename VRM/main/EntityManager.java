@@ -54,6 +54,10 @@ public class EntityManager {
         currentContent.addObject(object);
     }
 
+    public void removeObject(Entity object) {
+        currentContent.removeObject(object);
+    }
+
     public void addNpc(Entity npc) {
         currentContent.addNpc(npc);
     }

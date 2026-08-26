@@ -5,7 +5,10 @@ import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.Point;
 import java.awt.RenderingHints;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -17,6 +20,7 @@ import VRM.config.Variable;
 import VRM.entity.Entity;
 
 import VRM.entity.Player;
+import VRM.item.LootSystem;
 import VRM.room.Room;
 import VRM.room.Dungeon;
 import VRM.room.Floor;
@@ -84,8 +88,49 @@ public class GamePanel extends JPanel implements Runnable {
         this.setBackground(Color.BLACK);
         this.setDoubleBuffered(true);
         this.addKeyListener(keyHandler);
+        addMouseListener(new MouseAdapter() {
+            @Override
+            public void mousePressed(MouseEvent event) {
+                requestFocusInWindow();
+                Point logicalPoint = toLogicalPoint(event.getX(), event.getY());
+                if (gameState == titleState && logicalPoint != null) {
+                    ui.clickTitleButtonAt(logicalPoint.x, logicalPoint.y);
+                }
+            }
+        });
+        addMouseMotionListener(new MouseAdapter() {
+            @Override
+            public void mouseMoved(MouseEvent event) {
+                Point logicalPoint = toLogicalPoint(event.getX(), event.getY());
+                if (gameState == titleState && logicalPoint != null) {
+                    ui.selectTitleButtonAt(logicalPoint.x, logicalPoint.y);
+                }
+            }
+        });
         this.setFocusable(true);
 
+    }
+
+    /** Converte il mouse dalla finestra reale alla schermata logica 816x528. */
+    private Point toLogicalPoint(int mouseX, int mouseY) {
+        double scale = Math.min(
+                (double) getWidth() / logicalWidth,
+                (double) getHeight() / logicalHeight);
+        if (scale <= 0D) {
+            return null;
+        }
+        int displayWidth = (int) Math.round(logicalWidth * scale);
+        int displayHeight = (int) Math.round(logicalHeight * scale);
+        int displayX = (getWidth() - displayWidth) / 2;
+        int displayY = (getHeight() - displayHeight) / 2;
+        if (mouseX < displayX || mouseY < displayY
+                || mouseX >= displayX + displayWidth
+                || mouseY >= displayY + displayHeight) {
+            return null;
+        }
+        return new Point(
+                (int) ((mouseX - displayX) / scale),
+                (int) ((mouseY - displayY) / scale));
     }
 
     public void setupGame() { // lo chiamiamo prima che il gameThred cominci
@@ -169,6 +214,7 @@ public class GamePanel extends JPanel implements Runnable {
         stopMusic();
         Variable.RANDOM_MAP_GENERATION = true;
         Variable.resetRandom(seed);
+        LootSystem.resetForRun(seed);
         entityManager.clearCurrentRoomContent();
         player = new Player(this, keyHandler);
         roomManager = new RoomManager(this);

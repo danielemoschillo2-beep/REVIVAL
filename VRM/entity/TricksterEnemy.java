@@ -9,6 +9,7 @@ import java.util.Random;
 
 import VRM.config.Variable;
 import VRM.entity.EntityEnums.Direction;
+import VRM.entity.EntityEnums.EnemyRarity;
 import VRM.main.GamePanel;
 
 /** Elite fragile che si riposiziona e genera proiettili capaci di dividersi. */
@@ -21,7 +22,7 @@ public final class TricksterEnemy extends Enemy {
 
     public TricksterEnemy(GamePanel gp, int worldX, int worldY, long behaviorSeed) {
         super(gp, "ingannatore", Variable.TRICKSTER_ENEMY_LIFE,
-                Variable.TRICKSTER_ENEMY_ATTACK, 0);
+                Variable.TRICKSTER_ENEMY_ATTACK, 0, EnemyRarity.RARE);
         this.worldX = worldX;
         this.worldY = worldY;
         behaviorRandom = new Random(behaviorSeed);
@@ -33,6 +34,10 @@ public final class TricksterEnemy extends Enemy {
     @Override
     public void update() {
         if (dying) {
+            updateTemporaryStates();
+            return;
+        }
+        if (shouldPauseForSlow()) {
             updateTemporaryStates();
             return;
         }

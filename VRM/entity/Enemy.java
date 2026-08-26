@@ -1,20 +1,53 @@
 package VRM.entity;
 
 import VRM.config.Variable;
+import VRM.entity.EntityEnums.EnemyRarity;
+import VRM.item.LootSystem;
 import VRM.entity.EntityEnums.EntityType;
 import VRM.main.GamePanel;
 
 /** Base comune per le diverse tipologie di nemici del dungeon. */
 public abstract class Enemy extends Entity {
 
-    protected Enemy(GamePanel gp, String name, int maxLife, int attack, int defense) {
+    private final EnemyRarity rarity;
+    private boolean lootGenerated;
+    private int slowCounter;
+
+    protected Enemy(GamePanel gp, String name, int maxLife, int attack, int defense,
+            EnemyRarity rarity) {
         super(gp);
         this.name = name;
         this.maxLife = maxLife;
         this.life = maxLife;
         this.attack = attack;
         this.defense = defense;
+        this.rarity = rarity;
         type = EntityType.MONSTER;
+    }
+
+    /** Avvia la morte e genera il bottino una sola volta nella posizione del nemico. */
+    public final void defeat() {
+        if (dying) {
+            return;
+        }
+        dying = true;
+        if (!lootGenerated) {
+            LootSystem.generateDrops(gp, this);
+            lootGenerated = true;
+        }
+    }
+
+    public final EnemyRarity getRarity() {
+        return rarity;
+    }
+
+    public final void applySlow(int frames) {
+        slowCounter = Math.max(slowCounter, Math.max(0, frames));
+    }
+
+    /** Durante Attrito viene saltato un aggiornamento ogni due. */
+    protected final boolean shouldPauseForSlow() {
+        return slowCounter > 0 && slowCounter % 2 == 0;
     }
 
     @Override
@@ -54,6 +87,9 @@ public abstract class Enemy extends Entity {
     }
 
     protected final void updateTemporaryStates() {
+        if (slowCounter > 0) {
+            slowCounter--;
+        }
         if (hitFlashCounter > 0) {
             hitFlashCounter--;
         }

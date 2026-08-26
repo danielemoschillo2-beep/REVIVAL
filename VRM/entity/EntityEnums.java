@@ -14,6 +14,10 @@ public final class EntityEnums {
         IDLE, CHASING, PAUSED
     }
 
+    public enum EnemyRarity {
+        COMMON, UNCOMMON, RARE, BOSS
+    }
+
     private EntityEnums() {
         throw new UnsupportedOperationException("EntityEnums non può essere istanziata");
     }
