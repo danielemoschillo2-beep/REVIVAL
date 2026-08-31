@@ -18,6 +18,10 @@ public final class EntityEnums {
         COMMON, UNCOMMON, RARE, BOSS
     }
 
+    public enum ProjectileAppearance {
+        DEFAULT, SHOOTER, FLOOR_1_BOSS
+    }
+
     private EntityEnums() {
         throw new UnsupportedOperationException("EntityEnums non può essere istanziata");
     }

@@ -4,16 +4,20 @@ import java.awt.AlphaComposite;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
+import java.awt.image.BufferedImage;
 
+import VRM.config.Constants;
 import VRM.config.Variable;
 import VRM.entity.EntityEnums.Direction;
 import VRM.entity.EntityEnums.EnemyRarity;
+import VRM.entity.EntityEnums.ProjectileAppearance;
 import VRM.main.GamePanel;
 
 /** Boss con comportamento e schemi di attacco differenziati per piano. */
 public final class BossEnemy extends Enemy {
 
     private final int floorNumber;
+    private final BufferedImage floor1MaskTexture;
     private int shotCounter;
     private int attackSequence;
     private int movementCounter;
@@ -21,6 +25,7 @@ public final class BossEnemy extends Enemy {
     private int dashCooldown;
     private boolean strafeClockwise = true;
     private boolean finalPhase;
+    private int visualAnimationFrame;
 
     public BossEnemy(GamePanel gp, int worldX, int worldY, int floorNumber) {
         super(gp, "Custode del piano " + floorNumber,
@@ -32,9 +37,16 @@ public final class BossEnemy extends Enemy {
         speed = speedForFloor(floorNumber);
         direction = floorNumber == 2 ? Direction.RIGHT : Direction.DOWN;
         solidArea = new Rectangle(0, 0, Variable.BOSS_SIZE, Variable.BOSS_SIZE);
+        floor1MaskTexture = floorNumber == 1
+                ? gp.resourceLoader.loadImage(
+                        Constants.FLOOR1_BOSS_MASK_TEXTURE,
+                        Variable.BOSS_SIZE,
+                        Variable.BOSS_SIZE)
+                : null;
     }
 
     public void update() {
+        visualAnimationFrame++;
         if (dying) {
             updateTemporaryStates();
             return;
@@ -273,14 +285,29 @@ public final class BossEnemy extends Enemy {
     }
 
     private void fireProjectile(double directionX, double directionY) {
-        int centerX = worldX + solidArea.width / 2;
-        int centerY = worldY + solidArea.height / 2;
+        int projectileSize = floorNumber == 1
+                ? Variable.BOSS_FLOOR_1_PROJECTILE_SIZE
+                : Variable.BOSS_PROJECTILE_SIZE;
+        ProjectileAppearance appearance = floorNumber == 1
+                ? ProjectileAppearance.FLOOR_1_BOSS
+                : ProjectileAppearance.DEFAULT;
+        double length = Math.hypot(directionX, directionY);
+        double unitX = length == 0 ? 1 : directionX / length;
+        double unitY = length == 0 ? 0 : directionY / length;
+        int muzzleDistance = floorNumber == 1
+                ? Variable.BOSS_SIZE / 2 + projectileSize / 2 + 3
+                : 0;
+        int centerX = worldX + solidArea.width / 2
+                + (int) Math.round(unitX * muzzleDistance);
+        int centerY = worldY + solidArea.height / 2
+                + (int) Math.round(unitY * muzzleDistance);
         gp.entityManager.addProjectile(new EnemyProjectile(
                 gp, centerX, centerY, directionX, directionY,
                 Variable.BOSS_PROJECTILE_DAMAGE,
-                Variable.BOSS_PROJECTILE_SIZE,
+                projectileSize,
                 Variable.BOSS_PROJECTILE_SPEED,
-                Variable.BOSS_PROJECTILE_RANGE));
+                Variable.BOSS_PROJECTILE_RANGE,
+                appearance));
     }
 
     @Override
@@ -296,13 +323,19 @@ public final class BossEnemy extends Enemy {
             g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.45F));
         }
 
+        int size = Variable.BOSS_SIZE;
+        int warningStart = Math.max(0, getShotInterval() - 16);
+        if (floorNumber == 1) {
+            drawFloor1Mask(g2, size, warningStart);
+            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1F));
+            return;
+        }
+
         Color bodyColor = switch (floorNumber) {
             case 1 -> new Color(115, 58, 135);
             case 2 -> new Color(55, 105, 145);
             default -> new Color(145, 48, 65);
         };
-        int size = Variable.BOSS_SIZE;
-        int warningStart = Math.max(0, getShotInterval() - 16);
         if (shotCounter >= warningStart) {
             int pulse = 7 + shotCounter % 8;
             g2.setColor(new Color(245, 175, 195, 135));
@@ -317,5 +350,45 @@ public final class BossEnemy extends Enemy {
         g2.fillOval(worldX + 17, worldY + 22, 10, 12);
         g2.fillOval(worldX + size - 27, worldY + 22, 10, 12);
         g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1F));
+    }
+
+    private void drawFloor1Mask(Graphics2D g2, int size, int warningStart) {
+        float idleWave = (float) Math.sin(visualAnimationFrame * 0.075F);
+        int floatOffset = Math.round(idleWave * Variable.BOSS_MASK_FLOAT_AMPLITUDE);
+        int pulse = Math.round((float) Math.sin(visualAnimationFrame * 0.11F)
+                * Variable.BOSS_MASK_PULSE);
+        int drawSize = Math.max(1, size + pulse);
+        int drawX = worldX - (drawSize - size) / 2;
+        int drawY = worldY + floatOffset - (drawSize - size) / 2;
+
+        // L'ombra resta a terra mentre la maschera fluttua sopra di essa.
+        g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.28F));
+        g2.setColor(new Color(20, 15, 25));
+        g2.fillOval(worldX + size / 6, worldY + size - 10,
+                size * 2 / 3, 15);
+        g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1F));
+
+        if (shotCounter >= warningStart) {
+            float warningProgress = (shotCounter - warningStart + 1F)
+                    / Math.max(1F, getShotInterval() - warningStart);
+            int warningRadius = 5 + Math.round(warningProgress * 9F);
+            g2.setColor(new Color(235, 65, 45, 105));
+            g2.drawOval(worldX - warningRadius, worldY - warningRadius,
+                    size + warningRadius * 2, size + warningRadius * 2);
+        }
+
+        // La maschera guarda sempre il giocatore: ruota solo di pochi gradi in idle.
+        double tilt = Math.toRadians(idleWave * Variable.BOSS_MASK_TILT_DEGREES);
+        Graphics2D maskGraphics = (Graphics2D) g2.create();
+        maskGraphics.rotate(tilt, worldX + size / 2D, worldY + size / 2D);
+        maskGraphics.drawImage(floor1MaskTexture, drawX, drawY, drawSize, drawSize, null);
+        maskGraphics.dispose();
+
+        if (isHitFlashing()) {
+            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.30F));
+            g2.setColor(Color.WHITE);
+            g2.fillOval(drawX + 8, drawY + 6, drawSize - 16, drawSize - 12);
+            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1F));
+        }
     }
 }

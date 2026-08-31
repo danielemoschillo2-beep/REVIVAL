@@ -9,6 +9,7 @@ import java.awt.Rectangle;
 import VRM.config.Variable;
 import VRM.entity.EntityEnums.Direction;
 import VRM.entity.EntityEnums.EnemyRarity;
+import VRM.entity.EntityEnums.ProjectileAppearance;
 import VRM.main.GamePanel;
 
 /** Nemico fragile che controlla la distanza e utilizza proiettili mirati. */
@@ -94,13 +95,23 @@ public final class RangedEnemy extends Enemy {
     private void fireAtPlayer() {
         double deltaX = playerCenterX() - enemyCenterX();
         double deltaY = playerCenterY() - enemyCenterY();
+        double length = Math.hypot(deltaX, deltaY);
+        double unitX = length == 0 ? 1 : deltaX / length;
+        double unitY = length == 0 ? 0 : deltaY / length;
+        int muzzleDistance = Variable.RANGED_ENEMY_SIZE / 2
+                + Variable.RANGED_ENEMY_PROJECTILE_SIZE / 2 + 4;
+        int projectileCenterX = (int) Math.round(enemyCenterX() + unitX * muzzleDistance);
+        int projectileCenterY = (int) Math.round(enemyCenterY() + unitY * muzzleDistance);
+
+        // Come per il giocatore, il colpo nasce davanti allo sprite dello Shooter.
         gp.entityManager.addProjectile(new EnemyProjectile(
-                gp, (int) Math.round(enemyCenterX()), (int) Math.round(enemyCenterY()),
+                gp, projectileCenterX, projectileCenterY,
                 deltaX, deltaY,
                 Variable.RANGED_ENEMY_PROJECTILE_DAMAGE,
                 Variable.RANGED_ENEMY_PROJECTILE_SIZE,
                 Variable.RANGED_ENEMY_PROJECTILE_SPEED,
-                Variable.RANGED_ENEMY_PROJECTILE_RANGE));
+                Variable.RANGED_ENEMY_PROJECTILE_RANGE,
+                ProjectileAppearance.SHOOTER));
     }
 
     private double enemyCenterX() {

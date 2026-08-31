@@ -46,6 +46,7 @@ public final class Variable {
     public static int ENEMY_MIN_SEPARATION = 12;
     public static int BASIC_ENEMY_MOVE_FRAMES = 90;
     public static int BASIC_ENEMY_PAUSE_FRAMES = 30;
+    public static int BASIC_ENEMY_ANIMATION_INTERVAL = 7;
 
     // Nemico a distanza: probabilita crescente e statistiche di combattimento.
     public static int RANGED_ENEMY_FLOOR_1_CHANCE = 20;
@@ -61,9 +62,11 @@ public final class Variable {
     public static int RANGED_ENEMY_SHOT_INTERVAL_FRAMES = 60;
     public static int RANGED_ENEMY_TELEGRAPH_FRAMES = 14;
     public static int RANGED_ENEMY_PROJECTILE_DAMAGE = 1;
-    public static int RANGED_ENEMY_PROJECTILE_SIZE = 16;
+    public static int RANGED_ENEMY_PROJECTILE_SIZE = 24;
     public static float RANGED_ENEMY_PROJECTILE_SPEED = 3F;
     public static float RANGED_ENEMY_PROJECTILE_RANGE = 250F;
+    public static int RANGED_ENEMY_PROJECTILE_WAVE_AMPLITUDE = 2;
+    public static int RANGED_ENEMY_PROJECTILE_PULSE = 1;
 
     // Nemico resistente: lento tra una carica e l'altra, ma pericoloso da vicino.
     public static int HEAVY_ENEMY_FLOOR_1_CHANCE = 10;
@@ -123,6 +126,9 @@ public final class Variable {
     public static int BOSS_FLOOR_3_LIFE = 45;
     public static int BOSS_ATTACK = 2;
     public static int BOSS_FLOOR_1_SPEED = 2;
+    public static int BOSS_MASK_FLOAT_AMPLITUDE = 3;
+    public static int BOSS_MASK_PULSE = 2;
+    public static float BOSS_MASK_TILT_DEGREES = 2.5F;
     public static int BOSS_FLOOR_2_SPEED = 2;
     public static int BOSS_FLOOR_3_SPEED = 1;
     public static int BOSS_SHOT_INTERVAL_FRAMES = 85;
@@ -142,6 +148,8 @@ public final class Variable {
     public static int BOSS_FINAL_DASH_DURATION_FRAMES = 18;
     public static int BOSS_FINAL_DASH_SPEED = 3;
     public static int BOSS_PROJECTILE_SIZE = 14;
+    public static int BOSS_FLOOR_1_PROJECTILE_SIZE = 24;
+    public static int BOSS_FLOOR_1_PROJECTILE_PULSE = 2;
     public static float BOSS_PROJECTILE_SPEED = 3.25F;
     public static float BOSS_PROJECTILE_RANGE = 230F;
     public static int BOSS_PROJECTILE_DAMAGE = 2;

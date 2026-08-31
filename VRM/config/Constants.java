@@ -40,10 +40,26 @@ public final class Constants {
     public static final int GROUND_BLOCK_COLUMNS = 7;
     public static final int GROUND_BLOCK_ROWS = 4;
     public static final String ROOM_TEXTURE_BASE_PATH = "/VRM/res/room/";
+    public static final String SHOOTER_PROJECTILE_TEXTURE =
+            "/VRM/res/projectile/enemy_shooter_projectile.png";
+    public static final String FLOOR1_BOSS_MASK_TEXTURE =
+            "/VRM/res/monster/boss_floor1_mask.png";
+    public static final String FLOOR1_BOSS_PROJECTILE_TEXTURE =
+            "/VRM/res/projectile/boss_floor1_projectile.png";
+    public static final String RUNNER_TEXTURE_PATH =
+            "/VRM/res/monster/runner/";
+    // Attiva il fondale sperimentale del primo piano senza eliminare i tile originali.
+    public static final boolean USE_FLOOR1_EXPERIMENTAL_BACKGROUND = true;
+    public static final int FLOOR1_EXPERIMENTAL_VARIANTS = 3;
+    public static final String FLOOR1_EXPERIMENTAL_BACKGROUND_PATH =
+            ROOM_TEXTURE_BASE_PATH + "floor1_experimental/backgrounds/normalized/";
+    public static final String FLOOR1_EXPERIMENTAL_DOOR_PATH =
+            ROOM_TEXTURE_BASE_PATH + "floor1_experimental/doors/normalized/";
 
     public static int getWallTypesForFloor(int floorNumber) {
         return switch (floorNumber) {
-            case 1, 2 -> 4;
+            case 1 -> FLOOR1_EXPERIMENTAL_VARIANTS;
+            case 2 -> 4;
             case 3 -> 6;
             default -> throw new IllegalArgumentException("Numero del piano non valido");
         };

@@ -14,7 +14,9 @@ import java.util.Set;
 import VRM.room.RoomEnums.DoorDirection;
 import VRM.room.RoomEnums.RoomType;
 
-/** Seleziona layout riproducibili e scarta quelli che interrompono i percorsi. */
+/**
+ * Seleziona layout riproducibili e scarta quelli che interrompono i percorsi.
+ */
 public final class RoomLayoutGenerator {
 
     private static final long LAYOUT_SEED_MIXER = 0xA24BAED4963EE407L;
