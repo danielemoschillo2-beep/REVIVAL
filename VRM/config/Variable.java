@@ -32,6 +32,8 @@ public final class Variable {
     public static int ROOM_GRID_X = 0;
     public static int ROOM_GRID_Y = 0;
     public static int ROOM_TRANSITION_FRAMES = 15;
+    // Lascia libero il bordo superiore del muro, mantenendo la soglia sul pavimento.
+    public static int FLOOR1_DOOR_OUTER_MARGIN = 32;
 
     // Bilanciamento provvisorio del primo tipo di nemico
     public static boolean ENABLE_COMBAT_ENEMIES = true;
@@ -202,6 +204,7 @@ public final class Variable {
     public static int DROPPED_ITEM_SIZE = 44;
     public static int DROPPED_PICKUP_SIZE = 36;
     public static int DROP_WALL_MARGIN = 6;
+    public static int DROP_INTERACTION_DISTANCE = 12; // Margine in pixel per raccogliere con Invio.
     public static int DROP_ANIMATION_FRAMES = 30;
     public static int DROP_ANIMATION_HEIGHT = 42;
     public static int DROP_BOUNCE_FRAMES = 12;

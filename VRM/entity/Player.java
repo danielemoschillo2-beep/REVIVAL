@@ -139,10 +139,10 @@ public class Player extends Entity {
         }
 
         boolean moving = updateMovement();
-        collectRewardIfPresent();
-        collectFloorDrops();
+        collectRewardCoinIfPresent();
+        collectFloorCoins();
         if (keyHandler.enterPressed
-                && (interactWithFloorExit() || interactWithShop())) {
+                && (interactWithDrop() || interactWithFloorExit() || interactWithShop())) {
             keyHandler.enterPressed = false;
         }
         if (moving || keyHandler.enterPressed) {
@@ -343,9 +343,9 @@ public class Player extends Entity {
         return coinDropChanceBonus;
     }
 
-    private void collectRewardIfPresent() {
+    private void collectRewardCoinIfPresent() {
         Entity reward = gp.entityManager.getReward();
-        if (reward == null) {
+        if (!(reward instanceof CoinPickup coin) || reward.isDropAnimationPlaying()) {
             return;
         }
 
@@ -361,12 +361,7 @@ public class Player extends Entity {
             return;
         }
 
-        if (reward instanceof Item item && acquireItem(item)) {
-            gp.entityManager.takeReward();
-            gp.ui.addMessage("Ottenuto: " + item.getDisplayName());
-            gp.ui.showPickupFeedback();
-            gp.playSE(2);
-        } else if (reward instanceof CoinPickup coin && coin.collect(this)) {
+        if (coin.collect(this)) {
             gp.entityManager.takeReward();
             gp.ui.addMessage("Moneta raccolta");
             gp.ui.showPickupFeedback();
@@ -411,13 +406,13 @@ public class Player extends Entity {
         return item == null ? 0 : getItemStackCount(item.getId());
     }
 
-    private void collectFloorDrops() {
+    private void collectFloorCoins() {
         Rectangle playerBounds = new Rectangle(
                 worldX + solidArea.x, worldY + solidArea.y,
                 solidArea.width, solidArea.height);
 
         for (Entity drop : new ArrayList<>(gp.entityManager.getObjects())) {
-            if (drop.isDropAnimationPlaying()) {
+            if (!(drop instanceof CoinPickup coinPickup) || drop.isDropAnimationPlaying()) {
                 continue;
             }
             Rectangle dropBounds = new Rectangle(
@@ -427,21 +422,70 @@ public class Player extends Entity {
                 continue;
             }
 
-            boolean collected = false;
-            if (drop instanceof CoinPickup coinPickup) {
-                collected = coinPickup.collect(this);
-            } else if (drop instanceof HealthPickup healthPickup) {
-                collected = healthPickup.collect(this);
-            } else if (drop instanceof Item item) {
-                collected = acquireItem(item);
-            }
-            if (collected) {
+            if (coinPickup.collect(this)) {
                 gp.entityManager.removeObject(drop);
                 gp.ui.addMessage("Raccolto: " + drop.name);
                 gp.ui.showPickupFeedback();
                 gp.playSE(2);
             }
         }
+    }
+
+    private boolean interactWithDrop() {
+        Rectangle interactionArea = new Rectangle(
+                worldX + solidArea.x, worldY + solidArea.y,
+                solidArea.width, solidArea.height);
+        int margin = Math.max(0, Variable.DROP_INTERACTION_DISTANCE);
+        interactionArea.grow(margin, margin);
+
+        // Anche le ricompense a terra seguono la stessa regola dei drop dei nemici.
+        List<Entity> candidates = new ArrayList<>(gp.entityManager.getObjects());
+        Entity reward = gp.entityManager.getReward();
+        if (reward != null) {
+            candidates.add(reward);
+        }
+        Entity nearest = null;
+        double nearestDistance = Double.MAX_VALUE;
+        for (Entity drop : candidates) {
+            if (!(drop instanceof Item || drop instanceof HealthPickup)
+                    || drop.isDropAnimationPlaying()) {
+                continue;
+            }
+            Rectangle bounds = new Rectangle(
+                    drop.worldX + drop.solidArea.x, drop.worldY + drop.solidArea.y,
+                    drop.solidArea.width, drop.solidArea.height);
+            if (!interactionArea.intersects(bounds)) {
+                continue;
+            }
+            double dx = bounds.getCenterX() - interactionArea.getCenterX();
+            double dy = bounds.getCenterY() - interactionArea.getCenterY();
+            double distance = dx * dx + dy * dy;
+            if (distance < nearestDistance) {
+                nearest = drop;
+                nearestDistance = distance;
+            }
+        }
+        if (nearest == null) {
+            return false;
+        }
+
+        boolean collected = nearest instanceof HealthPickup health
+                ? health.collect(this) : acquireItem((Item) nearest);
+        if (collected) {
+            if (nearest == reward) {
+                gp.entityManager.takeReward();
+            } else {
+                gp.entityManager.removeObject(nearest);
+            }
+            gp.ui.addMessage("Raccolto: " + nearest.name);
+            gp.ui.showPickupFeedback();
+            gp.playSE(2);
+        } else {
+            gp.ui.addMessage(nearest instanceof HealthPickup ? "Vita già al massimo"
+                    : "Oggetto non raccoglibile: limite raggiunto o inventario pieno");
+        }
+        // Consuma Invio anche se la raccolta fallisce: niente attacchi o acquisti involontari.
+        return true;
     }
 
     private boolean interactWithShop() {

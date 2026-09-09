@@ -4,10 +4,12 @@ import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
 
 import VRM.config.Constants;
+import VRM.config.Variable;
 import VRM.main.GamePanel;
 import VRM.room.RoomEnums.DoorDirection;
 import VRM.room.RoomEnums.DoorState;
@@ -23,19 +25,13 @@ public class RoomRenderer {
     private final GamePanel gp;
     private final Map<TextureKey, RoomTextureSet> textureSets = new HashMap<>();
     private final RoomBackground[] floor1ExperimentalBackgrounds;
-    private final BufferedImage normalDoorOpen;
-    private final BufferedImage normalDoorClosed;
-    private final BufferedImage bossDoorOpen;
-    private final BufferedImage bossDoorClosed;
+    private final Map<DoorDirection, DoorTextureSet> floor1Doors =
+            new EnumMap<>(DoorDirection.class);
 
     public RoomRenderer(GamePanel gp) {
         this.gp = gp;
         floor1ExperimentalBackgrounds = loadFloor1ExperimentalBackgrounds();
-        String doorPath = Constants.FLOOR1_EXPERIMENTAL_DOOR_PATH;
-        normalDoorOpen = loadDoor(doorPath + "normal_open_48x96.png");
-        normalDoorClosed = loadDoor(doorPath + "normal_closed_48x96.png");
-        bossDoorOpen = loadDoor(doorPath + "boss_open_48x96.png");
-        bossDoorClosed = loadDoor(doorPath + "boss_closed_48x96.png");
+        loadFloor1Doors();
     }
 
     public void draw(Graphics2D g2, Room room) {
@@ -82,9 +78,7 @@ public class RoomRenderer {
     private void drawFloor1ExperimentalBackground(Graphics2D g2, Room room,
             int offsetX, int offsetY) {
         // Il nine-slice allinea il bordo visivo ai due tile usati dalle collisioni.
-        int variantIndex = Math.floorMod(room.getTextureType() - 1,
-                floor1ExperimentalBackgrounds.length);
-        RoomBackground background = floor1ExperimentalBackgrounds[variantIndex];
+        RoomBackground background = getFloor1Background(room);
         BufferedImage image = background.image();
         int targetLeft = Constants.ROOM_WALL_THICKNESS * gp.tileSize;
         int targetTop = Constants.ROOM_WALL_THICKNESS * gp.tileSize;
@@ -109,18 +103,24 @@ public class RoomRenderer {
 
     private RoomBackground[] loadFloor1ExperimentalBackgrounds() {
         String path = Constants.FLOOR1_EXPERIMENTAL_BACKGROUND_PATH;
-        return new RoomBackground[] {
-                loadRoomBackground(path + "room_variant_1_816x528.png", 67, 68, 749, 459),
-                loadRoomBackground(path + "room_variant_2_816x528.png", 72, 87, 736, 456),
-                loadRoomBackground(path + "room_variant_3_816x528.png", 67, 57, 750, 475)
-        };
+        // Tagli misurati sul primo pixel del parquet, non nel battiscopa scuro.
+        // Così la soglia a 96 px tocca il pavimento anche cambiando variante.
+        RoomBackground[] backgrounds = new RoomBackground[Constants.FLOOR1_EXPERIMENTAL_VARIANTS];
+        for (int index = 0; index < backgrounds.length; index++) {
+            int[] bounds = Constants.FLOOR1_FLOOR_SOURCE_BOUNDS[index];
+            int[] samples = Constants.FLOOR1_DOOR_WALL_SAMPLES[index];
+            backgrounds[index] = new RoomBackground(
+                    gp.resourceLoader.loadImage(path + "room_variant_" + (index + 1)
+                            + "_816x528.png", Constants.ORIGINAL_WIDTH, Constants.ORIGINAL_HEIGHT),
+                    bounds[0], bounds[1], bounds[2], bounds[3],
+                    samples[0], samples[1], samples[2], samples[3]);
+        }
+        return backgrounds;
     }
 
-    private RoomBackground loadRoomBackground(String path, int left, int top,
-            int right, int bottom) {
-        BufferedImage image = gp.resourceLoader.loadImage(
-                path, Constants.ORIGINAL_WIDTH, Constants.ORIGINAL_HEIGHT);
-        return new RoomBackground(image, left, top, right, bottom);
+    private RoomBackground getFloor1Background(Room room) {
+        return floor1ExperimentalBackgrounds[Math.floorMod(room.getTextureType() - 1,
+                floor1ExperimentalBackgrounds.length)];
     }
 
     private void drawObstacles(Graphics2D g2, Room room, int offsetX, int offsetY) {
@@ -214,11 +214,18 @@ public class RoomRenderer {
             boolean leadsToBoss = room.getType() == RoomType.BOSS
                     || connectedRoom != null && connectedRoom.getType() == RoomType.BOSS;
             boolean isOpen = doorState == DoorState.OPEN;
-            BufferedImage image = leadsToBoss
-                    ? (isOpen ? bossDoorOpen : bossDoorClosed)
-                    : (isOpen ? normalDoorOpen : normalDoorClosed);
-            drawRotatedDoor(g2, image, direction, screenX, screenY,
-                    doorBounds.width, doorBounds.height);
+            DoorTextureSet textures = floor1Doors.get(direction);
+            BufferedImage image = textures.select(leadsToBoss, isOpen);
+            Rectangle visualBounds = getDoorVisualBounds(direction, doorBounds);
+
+            drawDoorWallPatch(g2, getFloor1Background(room), direction,
+                    doorBounds, roomOffsetX, roomOffsetY);
+
+            // Il margine mantiene il telaio entro lo spessore visivo della parete.
+            g2.drawImage(image,
+                    roomOffsetX + visualBounds.x,
+                    roomOffsetY + visualBounds.y,
+                    visualBounds.width, visualBounds.height, null);
             return;
         }
 
@@ -231,25 +238,79 @@ public class RoomRenderer {
         g2.fillRect(screenX, screenY, doorBounds.width, doorBounds.height);
     }
 
-    private BufferedImage loadDoor(String path) {
-        return gp.resourceLoader.loadImage(path, gp.tileSize,
-                gp.tileSize * Constants.ROOM_WALL_THICKNESS);
+    private void drawDoorWallPatch(Graphics2D g2, RoomBackground background,
+            DoorDirection direction, Rectangle bounds, int offsetX, int offsetY) {
+        BufferedImage wall = background.image();
+        Rectangle sample = switch (direction) {
+            case UP -> new Rectangle(background.upSampleX(), 0, 1, background.top());
+            case DOWN -> new Rectangle(background.downSampleX(), background.bottom(),
+                    1, wall.getHeight() - background.bottom());
+            case LEFT -> new Rectangle(0, background.leftSampleY(), background.left(), 1);
+            case RIGHT -> new Rectangle(background.right(), background.rightSampleY(),
+                    wall.getWidth() - background.right(), 1);
+        };
+        // Intonaco della stessa parete: le giunte non proseguono sopra il vano.
+        // Il raccordo viene applicato solo dove esiste una porta, senza toccare il parquet.
+        g2.drawImage(wall,
+                offsetX + bounds.x, offsetY + bounds.y,
+                offsetX + bounds.x + bounds.width, offsetY + bounds.y + bounds.height,
+                sample.x, sample.y, sample.x + sample.width, sample.y + sample.height, null);
     }
 
-    private void drawRotatedDoor(Graphics2D g2, BufferedImage image,
-            DoorDirection direction, int x, int y, int width, int height) {
-        double rotation = switch (direction) {
-            case UP -> 0.0;
-            case RIGHT -> Math.PI / 2.0;
-            case DOWN -> Math.PI;
-            case LEFT -> -Math.PI / 2.0;
-        };
+    private Rectangle getDoorVisualBounds(DoorDirection direction,
+            Rectangle doorBounds) {
+        int margin = Math.max(0, Variable.FLOOR1_DOOR_OUTER_MARGIN);
+        Rectangle visualBounds = new Rectangle(doorBounds);
 
-        Graphics2D doorGraphics = (Graphics2D) g2.create();
-        doorGraphics.translate(x + width / 2.0, y + height / 2.0);
-        doorGraphics.rotate(rotation);
-        doorGraphics.drawImage(image, -image.getWidth() / 2, -image.getHeight() / 2, null);
-        doorGraphics.dispose();
+        // Si rimuove spazio soltanto dal bordo esterno del muro: il lato interno
+        // resta coincidente con il pavimento e la porta non appare sospesa.
+        switch (direction) {
+            case UP -> {
+                margin = Math.min(margin, visualBounds.height - 1);
+                visualBounds.y += margin;
+                visualBounds.height -= margin;
+            }
+            case DOWN -> {
+                margin = Math.min(margin, visualBounds.height - 1);
+                visualBounds.height -= margin;
+            }
+            case LEFT -> {
+                margin = Math.min(margin, visualBounds.width - 1);
+                visualBounds.x += margin;
+                visualBounds.width -= margin;
+            }
+            case RIGHT -> {
+                margin = Math.min(margin, visualBounds.width - 1);
+                visualBounds.width -= margin;
+            }
+        }
+        return visualBounds;
+    }
+
+    private void loadFloor1Doors() {
+        loadFloor1DoorDirection(DoorDirection.UP, "up", gp.tileSize,
+                gp.tileSize * Constants.ROOM_WALL_THICKNESS);
+        loadFloor1DoorDirection(DoorDirection.DOWN, "down", gp.tileSize,
+                gp.tileSize * Constants.ROOM_WALL_THICKNESS);
+        loadFloor1DoorDirection(DoorDirection.LEFT, "left",
+                gp.tileSize * Constants.ROOM_WALL_THICKNESS, gp.tileSize);
+        loadFloor1DoorDirection(DoorDirection.RIGHT, "right",
+                gp.tileSize * Constants.ROOM_WALL_THICKNESS, gp.tileSize);
+    }
+
+    private void loadFloor1DoorDirection(DoorDirection direction, String suffix,
+            int width, int height) {
+        String path = Constants.FLOOR1_EXPERIMENTAL_DOOR_PATH;
+        String dimensions = width + "x" + height + ".png";
+        floor1Doors.put(direction, new DoorTextureSet(
+                gp.resourceLoader.loadImage(
+                        path + "normal_open_" + suffix + "_" + dimensions, width, height),
+                gp.resourceLoader.loadImage(
+                        path + "normal_closed_" + suffix + "_" + dimensions, width, height),
+                gp.resourceLoader.loadImage(
+                        path + "boss_open_" + suffix + "_" + dimensions, width, height),
+                gp.resourceLoader.loadImage(
+                        path + "boss_closed_" + suffix + "_" + dimensions, width, height)));
     }
 
     private Color getFloorColor(RoomType roomType) {
@@ -275,6 +336,19 @@ public class RoomRenderer {
     }
 
     private record RoomBackground(BufferedImage image, int left, int top,
-            int right, int bottom) {
+            int right, int bottom, int upSampleX, int downSampleX,
+            int leftSampleY, int rightSampleY) {
+    }
+
+    private record DoorTextureSet(BufferedImage normalOpen,
+            BufferedImage normalClosed, BufferedImage bossOpen,
+            BufferedImage bossClosed) {
+
+        private BufferedImage select(boolean boss, boolean open) {
+            if (boss) {
+                return open ? bossOpen : bossClosed;
+            }
+            return open ? normalOpen : normalClosed;
+        }
     }
 }

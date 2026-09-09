@@ -12,6 +12,7 @@ public class KeyHandler implements KeyListener {
     public boolean moveUp, moveDown, moveRight, moveLeft;
     public boolean shootUp, shootDown, shootRight, shootLeft;
     public boolean enterPressed;
+    private boolean enterKeyHeld;
     private boolean fullscreenKeyPressed;
     // Debug
     public boolean checkDrawTime = false;
@@ -27,6 +28,14 @@ public class KeyHandler implements KeyListener {
     public void keyPressed(KeyEvent e) {
 
         int code = e.getKeyCode();
+
+        // Una pressione fisica produce una sola interazione, anche tenendo premuto Invio.
+        if (code == KeyEvent.VK_ENTER) {
+            if (enterKeyHeld) {
+                return;
+            }
+            enterKeyHeld = true;
+        }
 
         if (code == KeyEvent.VK_F11) {
             if (!fullscreenKeyPressed) {
@@ -272,6 +281,7 @@ public class KeyHandler implements KeyListener {
         if (code == KeyEvent.VK_ENTER) {
 
             enterPressed = false;
+            enterKeyHeld = false;
         }
 
     }
