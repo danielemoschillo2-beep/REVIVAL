@@ -76,7 +76,6 @@ public class Player extends Entity {
 
         setDefaultValues();
         getPlayerImage();
-        getPlayerAttackImage();
     }
 
     public void setDefaultValues() {
@@ -92,7 +91,7 @@ public class Player extends Entity {
         maxLife = Variable.PLAYER_MAX_LIFE;
         life = maxLife;
         coin = Variable.PLAYER_START_COINS;
-        attack = 1; // Valore mantenuto soltanto per l'attacco ravvicinato provvisorio.
+        attack = 0; // Il giocatore infligge danno tramite i proiettili.
         defense = 0;
         projectileDamage = Variable.PLAYER_DAMAGE;
         projectileSpeed = Variable.PLAYER_FIRE_SPEED;
@@ -115,48 +114,39 @@ public class Player extends Entity {
         right2 = setup(basePath + "player_right_walk_1", gp.tileSize, gp.tileSize);
     }
 
-    public void getPlayerAttackImage() {
-
-        attackUp1 = setup("/VRM/res/player/boy_attack_up_1", gp.tileSize, gp.tileSize * 2);
-        attackUp2 = setup("/VRM/res/player/boy_attack_up_2", gp.tileSize, gp.tileSize * 2);
-        attackDown1 = setup("/VRM/res/player/boy_attack_down_1", gp.tileSize, gp.tileSize * 2);
-        attackDown2 = setup("/VRM/res/player/boy_attack_down_2", gp.tileSize, gp.tileSize * 2);
-        attackLeft1 = setup("/VRM/res/player/boy_attack_left_1", gp.tileSize * 2, gp.tileSize);
-        attackLeft2 = setup("/VRM/res/player/boy_attack_left_2", gp.tileSize * 2, gp.tileSize);
-        attackRight1 = setup("/VRM/res/player/boy_attack_right_1", gp.tileSize * 2, gp.tileSize);
-        attackRight2 = setup("/VRM/res/player/boy_attack_right_2", gp.tileSize * 2, gp.tileSize);
-    }
-
     public void update() {
 
         updateShooting();
 
-        if (attacking == true) {
-
-            attacking();
-            return;
-
-        }
-
         boolean moving = updateMovement();
         collectRewardCoinIfPresent();
         collectFloorCoins();
-        if (keyHandler.enterPressed
-                && (interactWithDrop() || interactWithFloorExit() || interactWithShop())) {
+        if (keyHandler.enterPressed) {
+            if (!interactWithDrop() && !interactWithFloorExit()) {
+                interactWithShop();
+            }
             keyHandler.enterPressed = false;
         }
-        if (moving || keyHandler.enterPressed) {
+        updateWalkAnimation(moving);
 
-            if (keyHandler.enterPressed == true && attackCanceled == false) {
-                gp.playSE(7);
-                attacking = true;
-                spriteCounter = 0;
-                spriteNum = 1;
+        // fuori dallo stato dei testi
+        if (invincible == true) {
+            invincibleCounter++;
+            if (invincibleCounter > 60) {
+                invincible = false;
+                invincibleCounter = 0;
             }
+        }
 
-            attackCanceled = false;
-            gp.keyHandler.enterPressed = false;
+    }
 
+    /** Durante il cambio stanza anima soltanto i passi; movimento e combattimento restano fermi. */
+    public void updateDoorWalkAnimation() {
+        updateWalkAnimation(true);
+    }
+
+    private void updateWalkAnimation(boolean moving) {
+        if (moving) {
             spriteCounter++;
             if (spriteCounter >= Math.max(1, Variable.PLAYER_WALK_FRAME_DELAY)) {
                 // Sequenza: fermo, primo passo, fermo, secondo passo.
@@ -167,15 +157,6 @@ public class Player extends Entity {
         } else {
             spriteNum = 1;
             spriteCounter = 0;
-        }
-
-        // fuori dallo stato dei testi
-        if (invincible == true) {
-            invincibleCounter++;
-            if (invincibleCounter > 60) {
-                invincible = false;
-                invincibleCounter = 0;
-            }
         }
 
     }
@@ -588,55 +569,6 @@ public class Player extends Entity {
         return true;
     }
 
-    public void attacking() {
-
-        spriteCounter++;
-
-        if (spriteCounter <= 5) {
-            spriteNum = 1;
-        }
-        if (spriteCounter > 5 && spriteCounter <= 25) {
-            spriteNum = 2;
-
-            int currentWorldX = worldX;
-            int currentWorldY = worldY;
-            int solidAreaWidth = solidArea.width;
-            int solidAreaHeight = solidArea.height;
-
-            switch (direction) {
-                case UP:
-                    worldY -= attackArea.height;
-                    break;
-                case DOWN:
-                    worldY += attackArea.height;
-                    break;
-                case LEFT:
-                    worldX -= attackArea.width;
-                    break;
-                case RIGHT:
-                    worldX += attackArea.width;
-                    break;
-            }
-            // area solida dell'attacco
-            solidArea.width = attackArea.width;
-            solidArea.height = attackArea.height;
-            // check della collisione dell'attacco
-            Entity monster = gp.cChecker.checkEntity(this, gp.entityManager.getMonsters());
-            damageMonster(monster);
-
-            worldX = currentWorldX;
-            worldY = currentWorldY;
-            solidArea.width = solidAreaWidth;
-            solidArea.height = solidAreaHeight;
-
-        }
-        if (spriteCounter > 25) {
-            spriteNum = 1;
-            spriteCounter = 0;
-            attacking = false;
-        }
-    }
-
     public void pickUpObject(Entity object) {
         if (object != null) {
 
@@ -722,63 +654,12 @@ public class Player extends Entity {
         int tempScreenX = worldX;
         int tempScreenY = worldY;
 
-        switch (direction) {
-            case UP:
-                if (attacking == false) {
-                    image = selectWalkImage(up1, up2, upWalk2);
-                }
-                if (attacking == true) {
-                    tempScreenY = worldY - gp.tileSize;
-                    if (spriteNum == 1) {
-                        image = attackUp1;
-                    }
-                    if (spriteNum == 2) {
-                        image = attackUp2;
-                    }
-                }
-                break;
-            case DOWN:
-                if (attacking == false) {
-                    image = selectWalkImage(down1, down2, downWalk2);
-                }
-                if (attacking == true) {
-                    if (spriteNum == 1) {
-                        image = attackDown1;
-                    }
-                    if (spriteNum == 2) {
-                        image = attackDown2;
-                    }
-                }
-                break;
-            case RIGHT:
-                if (attacking == false) {
-                    // Le pose laterali alternano fermo e passo senza frame disallineati.
-                    image = selectWalkImage(right1, right2, right2);
-                }
-                if (attacking == true) {
-                    if (spriteNum == 1) {
-                        image = attackRight1;
-                    }
-                    if (spriteNum == 2) {
-                        image = attackRight2;
-                    }
-                }
-                break;
-            case LEFT:
-                if (attacking == false) {
-                    image = selectWalkImage(left1, left2, left2);
-                }
-                if (attacking == true) {
-                    tempScreenX = worldX - gp.tileSize;
-                    if (spriteNum == 1) {
-                        image = attackLeft1;
-                    }
-                    if (spriteNum == 2) {
-                        image = attackLeft2;
-                    }
-                }
-                break;
-        }
+        image = switch (direction) {
+            case UP -> selectWalkImage(up1, up2, upWalk2);
+            case DOWN -> selectWalkImage(down1, down2, downWalk2);
+            case RIGHT -> selectWalkImage(right1, right2, right2);
+            case LEFT -> selectWalkImage(left1, left2, left2);
+        };
 
         if (invincible == true) {
             if (invincibleCounter % 20 < 10) {

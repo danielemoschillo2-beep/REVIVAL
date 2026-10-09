@@ -31,9 +31,7 @@ public final class Variable {
             + Constants.FIRST_GROUND_TEXTURE;
     public static int ROOM_GRID_X = 0;
     public static int ROOM_GRID_Y = 0;
-    public static int ROOM_TRANSITION_FRAMES = 15;
-    // Lascia libero il bordo superiore del muro, mantenendo la soglia sul pavimento.
-    public static int FLOOR1_DOOR_OUTER_MARGIN = 32;
+    public static int ROOM_TRANSITION_FRAMES = 20;
 
     // Bilanciamento provvisorio del primo tipo di nemico
     public static boolean ENABLE_COMBAT_ENEMIES = true;
@@ -85,7 +83,7 @@ public final class Variable {
     // Elite corazzato: resistente e dotato di sequenze meno prevedibili.
     public static int ARMORED_ENEMY_FLOOR_2_CHANCE = 12;
     public static int ARMORED_ENEMY_FLOOR_3_CHANCE = 22;
-    public static int ARMORED_ENEMY_SIZE = 64;
+    public static int ARMORED_ENEMY_SIZE = 48;
     public static int ARMORED_ENEMY_LIFE = 6;
     public static int ARMORED_ENEMY_ATTACK = 2;
     public static int ARMORED_ENEMY_SPEED = 1;
@@ -104,7 +102,7 @@ public final class Variable {
     public static int TRICKSTER_ENEMY_FLOOR_2_CHANCE = 10;
     public static int TRICKSTER_ENEMY_FLOOR_3_CHANCE = 20;
     public static int MAX_ELITE_ENEMIES_PER_ROOM = 1;
-    public static int TRICKSTER_ENEMY_SIZE = 20;
+    public static int TRICKSTER_ENEMY_SIZE = 32;
     public static int TRICKSTER_ENEMY_LIFE = 2;
     public static int TRICKSTER_ENEMY_ATTACK = 1;
     public static int TRICKSTER_ENEMY_SPEED = 2;
@@ -122,7 +120,7 @@ public final class Variable {
     public static float SPLIT_PROJECTILE_RANGE = 170F;
 
     // Boss e proiettili ostili: valori separati per facilitare il bilanciamento.
-    public static int BOSS_SIZE = 72;
+    public static int BOSS_SIZE = 64;
     public static int BOSS_FLOOR_1_LIFE = 20;
     public static int BOSS_FLOOR_2_LIFE = 35;
     public static int BOSS_FLOOR_3_LIFE = 45;

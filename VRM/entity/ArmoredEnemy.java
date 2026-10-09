@@ -14,6 +14,8 @@ import VRM.main.GamePanel;
 /** Elite resistente che alterna inseguimenti, finte, cariche e attacchi radiali. */
 public final class ArmoredEnemy extends Enemy {
 
+    private final EnemySprite texture;
+
     private enum Action { PREPARING, CHASING, CHARGING, FEINTING }
 
     private final Random behaviorRandom;
@@ -25,8 +27,13 @@ public final class ArmoredEnemy extends Enemy {
     private double movementY;
 
     public ArmoredEnemy(GamePanel gp, int worldX, int worldY, long behaviorSeed) {
+        this(gp, worldX, worldY, behaviorSeed, 2);
+    }
+
+    public ArmoredEnemy(GamePanel gp, int worldX, int worldY, long behaviorSeed, int floorNumber) {
         super(gp, "corazzato instabile", Variable.ARMORED_ENEMY_LIFE,
                 Variable.ARMORED_ENEMY_ATTACK, 0, EnemyRarity.RARE);
+        texture = new EnemySprite(gp, "armored", Variable.ARMORED_ENEMY_SIZE, floorNumber);
         this.worldX = worldX;
         this.worldY = worldY;
         preciseX = worldX;
@@ -152,6 +159,7 @@ public final class ArmoredEnemy extends Enemy {
     }
 
     private void fireRadialAttack() {
+        markVisualAttack();
         for (Direction shotDirection : Direction.values()) {
             gp.entityManager.addProjectile(new EnemyProjectile(
                     gp, enemyCenterX(), enemyCenterY(), shotDirection,
@@ -187,12 +195,13 @@ public final class ArmoredEnemy extends Enemy {
             g2.drawOval(worldX - pulse, worldY - pulse,
                     size + pulse * 2, size + pulse * 2);
         }
-        g2.setColor(new Color(35, 38, 48));
-        g2.fillRoundRect(worldX - 3, worldY - 3, size + 6, size + 6, 18, 18);
-        g2.setColor(isHitFlashing() ? Color.WHITE : new Color(105, 112, 125));
-        g2.fillRoundRect(worldX, worldY, size, size, 16, 16);
-        g2.setColor(new Color(230, 175, 75));
-        g2.fillRect(worldX + 10, worldY + 17, size - 20, 7);
+        float warning = action == Action.PREPARING
+                ? EnemySprite.warningProgress(actionCounter, Variable.ARMORED_ENEMY_PREPARE_FRAMES, 12) : 0F;
+        EnemySprite.Motion motion = action == Action.CHARGING ? EnemySprite.Motion.CHARGE
+                : warning > 0F ? EnemySprite.Motion.WINDUP
+                : visuallyMoving() ? EnemySprite.Motion.MOVE : EnemySprite.Motion.IDLE;
+        texture.draw(g2, worldX, worldY, isHitFlashing(), animationTicks(),
+                motion, warning, visualRecoilFrames(), direction, dying);
         g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1F));
     }
 }

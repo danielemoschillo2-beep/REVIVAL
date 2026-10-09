@@ -162,6 +162,7 @@ public class CollisionChecker {
                     entity.worldY + entity.solidArea.y,
                     entity.solidArea.width,
                     entity.solidArea.height);
+            Rectangle currentBounds = new Rectangle(entityBounds);
             Rectangle targetBounds = new Rectangle(
                     target.worldX + target.solidArea.x,
                     target.worldY + target.solidArea.y,
@@ -184,7 +185,7 @@ public class CollisionChecker {
             }
 
             targetBounds.grow(safeSeparation, safeSeparation);
-            if (target != entity && entityBounds.intersects(targetBounds)) {
+            if (target != entity && blocksMovement(entity, currentBounds, entityBounds, targetBounds)) {
                 entity.collisionOn = true;
                 collidedEntity = target;
             }
@@ -196,6 +197,10 @@ public class CollisionChecker {
     /** Verifica una traslazione libera senza dipendere dalle quattro direzioni cardinali. */
     public boolean isEntityMovementBlocked(Entity entity, List<Entity> targets,
             int separation, int deltaX, int deltaY) {
+        Rectangle currentBounds = new Rectangle(
+                entity.worldX + entity.solidArea.x,
+                entity.worldY + entity.solidArea.y,
+                entity.solidArea.width, entity.solidArea.height);
         Rectangle nextBounds = new Rectangle(
                 entity.worldX + entity.solidArea.x + deltaX,
                 entity.worldY + entity.solidArea.y + deltaY,
@@ -213,11 +218,28 @@ public class CollisionChecker {
                     target.solidArea.width,
                     target.solidArea.height);
             targetBounds.grow(safeSeparation, safeSeparation);
-            if (nextBounds.intersects(targetBounds)) {
+            if (blocksMovement(entity, currentBounds, nextBounds, targetBounds)) {
                 return true;
             }
         }
         return false;
+    }
+
+    private boolean blocksMovement(Entity entity, Rectangle current, Rectangle next, Rectangle target) {
+        if (!next.intersects(target)) return false;
+        if (!(entity instanceof VRM.entity.Enemy) || !current.intersects(target)) return true;
+        Rectangle currentOverlap = current.intersection(target);
+        Rectangle nextOverlap = next.intersection(target);
+        long currentArea = (long) currentOverlap.width * currentOverlap.height;
+        long nextArea = (long) nextOverlap.width * nextOverlap.height;
+        // Una sovrapposizione preesistente deve poter diminuire, non intrappolare entrambi.
+        if (nextArea < currentArea) return false;
+        if (nextArea > currentArea) return true;
+        double currentDistance = java.awt.geom.Point2D.distanceSq(current.getCenterX(),
+                current.getCenterY(), target.getCenterX(), target.getCenterY());
+        double nextDistance = java.awt.geom.Point2D.distanceSq(next.getCenterX(),
+                next.getCenterY(), target.getCenterX(), target.getCenterY());
+        return nextDistance <= currentDistance;
     }
 
     public boolean checkPlayer(Entity entity) {

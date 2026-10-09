@@ -4,7 +4,7 @@ import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Font;
-import java.awt.GradientPaint;
+import java.awt.RenderingHints;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
@@ -27,7 +27,10 @@ public class UI {
     Font arial_40, arial_80B;
     Font arial_30;
     BufferedImage heart_full, heart_half, heart_blank;
+    private final BufferedImage coinIcon;
     private final BufferedImage titleBackground;
+    private final BufferedImage victoryBackground;
+    private final BufferedImage victoryPlayer;
     public boolean messageOn = false;
     ArrayList<String> message = new ArrayList<>();
     ArrayList<Integer> messageCounter = new ArrayList<>();
@@ -58,8 +61,12 @@ public class UI {
                 "/VRM/res/oggetti/heart_half.png", gp.tileSize, gp.tileSize);
         heart_blank = gp.resourceLoader.loadImage(
                 "/VRM/res/oggetti/heart_blank.png", gp.tileSize, gp.tileSize);
+        coinIcon = gp.resourceLoader.loadImage("/VRM/res/items/coin.png", 24, 24);
         titleBackground = gp.resourceLoader.loadImage(
                 "/VRM/res/ui/title_screen.png", gp.logicalWidth, gp.logicalHeight);
+        victoryBackground = createVictoryBackground();
+        victoryPlayer = gp.resourceLoader.loadImage(
+                "/VRM/res/player/revival/player_down_idle.png", 48, 48);
     }
 
     public void addMessage(String text) {
@@ -134,6 +141,7 @@ public class UI {
         // Dialogo
         if (gp.gameState == gp.dialogueState) {
             drawPlayerLife();
+            drawCoinCounter();
             drawDialogueScreen();
         }
         // STAZ
@@ -163,103 +171,180 @@ public class UI {
     }
 
     private void drawVictoryScreen() {
-        int timer = gp.getVictoryTimer();
-        float opening = Math.min(1F, timer / 165F);
-        float easedOpening = 1F - (float) Math.pow(1F - opening, 3);
-        int openingWidth = Math.round(gp.logicalWidth * easedOpening);
-        int openingHeight = Math.round(gp.logicalHeight * easedOpening);
-        int openingX = (gp.logicalWidth - openingWidth) / 2;
-        int openingY = (gp.logicalHeight - openingHeight) / 2;
+        Graphics2D saved = g2;
+        g2 = (Graphics2D) saved.create();
+        try {
+            g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
+                    RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);
+            g2.drawImage(victoryBackground, 0, 0, null);
+            int timer = gp.getVictoryTimer();
+            int step = Math.min(24, timer / 5);
+            g2.setColor(new Color(24, 29, 39));
+            g2.fillRect(388, 318 - step, 40, 8);
+            g2.drawImage(victoryPlayer, 384, 288 - step, null);
 
-        // I quattro pannelli della stanza arretrano fino a lasciare spazio all'esterno.
-        g2.setColor(new Color(7, 9, 16, 248));
-        g2.fillRect(0, 0, gp.logicalWidth, openingY);
-        g2.fillRect(0, openingY + openingHeight, gp.logicalWidth,
-                gp.logicalHeight - openingY - openingHeight);
-        g2.fillRect(0, openingY, openingX, openingHeight);
-        g2.fillRect(openingX + openingWidth, openingY,
-                gp.logicalWidth - openingX - openingWidth, openingHeight);
+            g2.setColor(new Color(239, 199, 124));
+            g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 13));
+            victoryText("—  IL PERCORSO È COMPIUTO  —", 37);
+            g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 48));
+            g2.setColor(new Color(255, 237, 194));
+            g2.setColor(new Color(8, 13, 24));
+            victoryText("RINASCITA", 93);
+            g2.setColor(new Color(255, 237, 194));
+            victoryText("RINASCITA", 89);
+            g2.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 15));
+            g2.setColor(new Color(220, 218, 205));
+            victoryText("Hai superato tutte le sfide.", 117);
 
-        if (openingWidth > 0 && openingHeight > 0) {
-            g2.setPaint(new GradientPaint(
-                    openingX, openingY, new Color(105, 142, 174),
-                    openingX, openingY + openingHeight, new Color(237, 191, 142)));
-            g2.fillRect(openingX, openingY, openingWidth, openingHeight);
-            drawVictoryHorizon(openingX, openingY, openingWidth, openingHeight);
-            drawBrokenLimits(openingX, openingY, openingWidth, openingHeight);
+            g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 12));
+            g2.setColor(new Color(226, 197, 149));
+            g2.drawString("SCUOLA", 120, 347);
+            victoryText("CRESCITA", 347);
+            g2.drawString("LAVORO", 653, 347);
+
+            g2.setColor(new Color(94, 91, 91));
+            g2.fillRect(120, 367, 576, 1);
+            g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 19));
+            g2.setColor(new Color(245, 220, 170));
+            g2.drawString("03", 201, 399);
+            victoryText(String.valueOf(gp.player.getCollectedItems().size()), 399);
+            String coins = String.valueOf(gp.player.coin);
+            g2.drawString(coins, 600 - g2.getFontMetrics().stringWidth(coins) / 2, 399);
+            g2.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 11));
+            g2.setColor(new Color(170, 178, 187));
+            g2.drawString("PIANI", 198, 417);
+            victoryText("OGGETTI", 417);
+            g2.drawString("MONETE", 582, 417);
+            g2.setColor(new Color(58, 66, 79));
+            g2.fillRect(308, 383, 1, 34);
+            g2.fillRect(508, 383, 1, 34);
+            g2.setColor(new Color(116, 129, 146));
+            victoryText("SEED  " + gp.getDungeon().getRunSeed(), 513);
+            if (gp.isVictoryRestartAvailable()) {
+                g2.setColor(new Color(239, 199, 124));
+                g2.setColor(new Color(111, 82, 57));
+                g2.fillRect(222, 440, 372, 46);
+                g2.setColor(new Color(239, 199, 124));
+                g2.fillRect(224, 438, 368, 42);
+                g2.setColor(new Color(255, 225, 165));
+                g2.fillRect(224, 438, 368, 2);
+                g2.setColor(new Color(24, 30, 40));
+                g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 15));
+                victoryText("[ INVIO ]  UN NUOVO INIZIO", 465);
+            } else {
+                g2.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 13));
+                victoryText("UN MOMENTO PER RESPIRARE...", 465);
+            }
+        } finally {
+            g2.dispose();
+            g2 = saved;
         }
-
-        if (timer < 80) {
-            return;
-        }
-
-        float textAlpha = Math.min(1F, (timer - 80) / 50F);
-        g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, textAlpha));
-        int panelX = 118;
-        int panelY = 138;
-        int panelWidth = gp.logicalWidth - panelX * 2;
-        int panelHeight = 252;
-        g2.setColor(new Color(10, 14, 24, 192));
-        g2.fillRoundRect(panelX, panelY, panelWidth, panelHeight, 30, 30);
-        g2.setColor(new Color(244, 219, 181, 125));
-        g2.setStroke(new BasicStroke(1.5F));
-        g2.drawRoundRect(panelX, panelY, panelWidth, panelHeight, 30, 30);
-
-        g2.setFont(g2.getFont().deriveFont(Font.BOLD, 50F));
-        g2.setColor(new Color(250, 239, 218));
-        String title = "OLTRE I LIMITI";
-        g2.drawString(title, getXforCenteredText(title), 218);
-
-        g2.setColor(new Color(222, 171, 116));
-        g2.fillRoundRect(gp.logicalWidth / 2 - 46, 238, 92, 3, 3, 3);
-
-        g2.setFont(g2.getFont().deriveFont(Font.PLAIN, 18F));
-        g2.setColor(new Color(224, 225, 224));
-        String ending = "Le stanze non sono scomparse. Hai smesso di lasciarti definire da esse.";
-        g2.drawString(ending, getXforCenteredText(ending), 282);
-
-        g2.setFont(g2.getFont().deriveFont(Font.BOLD, 14F));
-        g2.setColor(new Color(192, 198, 203));
-        String summary = "SEED " + gp.getDungeon().getRunSeed()
-                + "  ·  OGGETTI " + gp.player.getCollectedItems().size()
-                + "  ·  MONETE " + gp.player.coin;
-        g2.drawString(summary, getXforCenteredText(summary), 327);
-
-        if (gp.isVictoryRestartAvailable()) {
-            String restart = "INVIO   INIZIA UNA NUOVA RINASCITA";
-            g2.setFont(g2.getFont().deriveFont(Font.BOLD, 16F));
-            int buttonWidth = g2.getFontMetrics().stringWidth(restart) + 54;
-            int buttonX = (gp.logicalWidth - buttonWidth) / 2;
-            g2.setColor(new Color(204, 130, 92));
-            g2.fillRoundRect(buttonX, 348, buttonWidth, 34, 17, 17);
-            g2.setColor(new Color(255, 245, 228));
-            g2.drawString(restart, getXforCenteredText(restart), 371);
-        }
-        g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1F));
     }
 
-    private void drawBrokenLimits(int x, int y, int width, int height) {
-        g2.setColor(new Color(252, 229, 194, 115));
-        g2.setStroke(new BasicStroke(2F));
-        int centerX = gp.logicalWidth / 2;
-        int centerY = gp.logicalHeight / 2;
-        // Crepe geometriche disegnate via codice, senza richiedere nuove texture.
-        g2.drawLine(x, y + height / 3, centerX - width / 5, centerY - 18);
-        g2.drawLine(x + width, y + height / 4, centerX + width / 6, centerY - 8);
-        g2.drawLine(x + width / 4, y + height, centerX - 30, centerY + height / 6);
-        g2.drawLine(x + width * 3 / 4, y, centerX + 20, centerY - height / 7);
-        g2.setStroke(new BasicStroke(1F));
+    private void victoryText(String text, int y) {
+        g2.drawString(text, getXforCenteredText(text), y);
     }
 
-    private void drawVictoryHorizon(int x, int y, int width, int height) {
-        int horizonY = y + Math.round(height * 0.63F);
-        g2.setColor(new Color(245, 205, 151, 95));
-        g2.fillOval(gp.logicalWidth / 2 - 105, horizonY - 52, 210, 104);
-        g2.setColor(new Color(35, 48, 63, 150));
-        g2.fillPolygon(
-                new int[] { x, x + width / 4, x + width / 2, x + width * 3 / 4, x + width },
-                new int[] { y + height, horizonY - 10, horizonY + 25, horizonY - 6, y + height },
-                5);
+    /** Scena a bassa risoluzione, costruita una volta e ingrandita a pixel interi. */
+    private BufferedImage createVictoryBackground() {
+        BufferedImage pixels = new BufferedImage(204, 132, BufferedImage.TYPE_INT_RGB);
+        Graphics2D art = pixels.createGraphics();
+        art.setColor(new Color(0x161e2d));
+        art.fillRect(0, 0, 204, 132);
+        int[] sky = {0x273448, 0x3c4a60, 0x616377, 0x958080, 0xc69b87, 0xe6b995};
+        for (int row = 0; row < sky.length; row++) {
+            art.setColor(new Color(sky[row]));
+            art.fillRect(8, 33 + row * 6, 188, 6);
+        }
+        art.setColor(new Color(0x566176));
+        art.fillRect(15, 42, 24, 2); art.fillRect(24, 40, 18, 2);
+        art.fillRect(159, 47, 32, 2); art.fillRect(150, 45, 26, 2);
+        art.setColor(new Color(0xf9d9a1));
+        art.fillRect(95, 49, 14, 15); art.fillRect(92, 53, 20, 8);
+        art.setColor(new Color(0x565c6d));
+        art.fillRect(8, 66, 188, 18);
+        for (int x = 8; x < 196; x += 13) {
+            art.fillRect(x, 61 - (x % 5), 8, 12);
+        }
+        art.setColor(new Color(0x323e50));
+        art.fillRect(8, 73, 188, 18);
+        art.setColor(new Color(0x232d3d));
+        art.fillRect(0, 81, 204, 51);
+        art.setColor(new Color(0x5a5962));
+        art.fillPolygon(new int[]{99, 105, 128, 76}, new int[]{65, 65, 90, 90}, 4);
+        art.setColor(new Color(0xa9907c));
+        art.fillPolygon(new int[]{100, 104, 116, 88}, new int[]{65, 65, 90, 90}, 4);
+        art.setColor(new Color(0xe2bd89));
+        for (int y = 71; y < 90; y += 6) art.fillRect(101 - (y - 71) / 3, y, 2 + (y - 71) * 2 / 3, 1);
+        // Ombre corte e davanzali ancorano le soglie al terreno.
+        int[] positions = {23, 84, 147};
+        int[] colors = {0x5e7982, 0xa68c74, 0x777d94};
+        for (int i = 0; i < positions.length; i++) {
+            int x = positions[i], top = i == 1 ? 38 : 44;
+            art.setColor(new Color(0x131c2a));
+            art.fillPolygon(new int[]{x - 3, x + 35, x + 43, x + 3}, new int[]{80, 80, 85, 85}, 4);
+            art.fillRect(x - 2, top - 2, 38, 38 + (44 - top));
+            // Le soglie laterali conservano i ricordi nella penombra.
+            if (i == 1) {
+                for (int row = 0; row < 6; row++) {
+                    art.setColor(new Color(sky[row]));
+                    art.fillRect(x + 3, top + 3 + row * 6, 28, 6);
+                }
+                art.setColor(new Color(0xf9d9a1));
+                art.fillRect(x + 12, 51, 12, 14);
+                art.fillRect(x + 10, 55, 16, 7);
+                art.setColor(new Color(0x626171));
+                art.fillRect(x + 3, 69, 28, 10);
+                art.setColor(new Color(0xd1ae86));
+                art.fillPolygon(new int[]{x + 16, x + 20, x + 28, x + 8},
+                        new int[]{65, 65, 79, 79}, 4);
+            } else {
+                art.setColor(new Color(i == 0 ? 0x283e49 : 0x303749));
+                art.fillRect(x + 4, top + 4, 26, 76 - top);
+                art.setColor(new Color(i == 0 ? 0x72877e : 0xa38e7c));
+                art.fillRect(x + 18, top + 8, 10, 10);
+                art.setColor(new Color(0x384758));
+                art.fillRect(x + 18, top + 19, 10, 1);
+                art.fillRect(x + 23, top + 8, 1, 10);
+                art.setColor(new Color(0x7b756e));
+                art.fillRect(x + 17, 69, 13, 2);
+                art.fillRect(x + 19, 71, 2, 5);
+                if (i == 0) {
+                    art.setColor(new Color(0xb4a181)); art.fillRect(x + 19, 67, 7, 2);
+                } else {
+                    art.setColor(new Color(0x182332)); art.fillRect(x + 19, 64, 8, 5);
+                    art.setColor(new Color(0x9bb1ad)); art.fillRect(x + 20, 65, 6, 3);
+                }
+            }
+            art.setColor(new Color(colors[i]));
+            art.fillRect(x, top, 3, 80 - top); art.fillRect(x + 31, top, 3, 80 - top);
+            art.fillRect(x, top, 34, 3);
+            art.setColor(new Color(0xd9ba8a));
+            art.fillRect(x + 1, top, 32, 1); art.fillRect(x + 1, top + 1, 1, 78 - top);
+            art.setColor(new Color(0x333e50));
+            art.fillPolygon(new int[]{x + 3, x + 12, x + 12, x + 3}, new int[]{top + 3, top + 7, 76, 80}, 4);
+            art.setColor(new Color(colors[i]));
+            art.fillPolygon(new int[]{x + 4, x + 11, x + 11, x + 4}, new int[]{top + 5, top + 8, 75, 78}, 4);
+            art.setColor(new Color(0xe8c28e)); art.fillRect(x + 10, 64, 1, 3);
+            if (i == 0) {
+                art.setColor(new Color(0x253543));
+                for (int y = 52; y < 60; y += 3) art.fillRect(x + 5, y, 5, 1);
+            } else if (i == 1) {
+                art.setColor(new Color(0x2b3546)); art.fillRect(x + 14, top - 1, 8, 5);
+                art.setColor(new Color(0xe8c28e)); art.fillRect(x + 17, top, 2, 2);
+            }
+            art.setColor(new Color(0x867f79)); art.fillRect(x - 1, 79, 36, 2);
+            art.setColor(new Color(0xc9ac84)); art.fillRect(x + 2, 79, 30, 1);
+        }
+        // Cornice discreta e pulviscolo luminoso a pixel interi.
+        art.setColor(new Color(0x0c1422));
+        art.fillRect(0, 0, 5, 132); art.fillRect(199, 0, 5, 132);
+        art.fillRect(0, 0, 204, 2);
+        art.setColor(new Color(0xb89d7d));
+        for (int[] mote : new int[][]{{78,52},{123,46},{115,73},{89,62},{136,66}})
+            art.fillRect(mote[0], mote[1], 1, 1);
+        art.dispose();
+        return new UtilityTool().scaleImage(pixels, gp.logicalWidth, gp.logicalHeight);
     }
 
     private void drawBossHealth() {
@@ -402,13 +487,8 @@ public class UI {
     }
 
     private void drawRunStatus() {
+        drawCoinCounter();
         g2.setFont(g2.getFont().deriveFont(Font.BOLD, 15F));
-        g2.setColor(new Color(235, 230, 220));
-        String status = "PIANO " + gp.getCurrentFloor().getFloorNumber()
-                + "/" + Constants.NUM_FLOORS
-                + "   OGGETTI " + gp.player.getCollectedItems().size()
-                + "   MONETE " + gp.player.coin;
-        g2.drawString(status, gp.tileSize / 2, gp.tileSize + 22);
 
         if (gp.getCurrentRoom().getType() == RoomType.SHOP) {
             String shopHint = "Avvicinati a un oggetto e premi INVIO per acquistarlo";
@@ -418,6 +498,24 @@ public class UI {
             String exitHint = "Avvicinati alla discesa e premi INVIO";
             g2.setColor(new Color(205, 185, 225));
             g2.drawString(exitHint, getXforCenteredText(exitHint), gp.logicalHeight - 18);
+        }
+    }
+
+    private void drawCoinCounter() {
+        Graphics2D counter = (Graphics2D) g2.create();
+        try {
+            int x = gp.tileSize / 2;
+            int y = gp.tileSize + gp.tileSize / 2 + 6;
+            String coins = String.valueOf(gp.player.coin);
+            counter.setFont(new Font(Font.MONOSPACED, Font.BOLD, 20));
+            int width = 42 + counter.getFontMetrics().stringWidth(coins);
+            counter.setColor(new Color(15, 15, 20, 210));
+            counter.fillRoundRect(x, y, width, 32, 8, 8);
+            counter.drawImage(coinIcon, x + 4, y + 4, null);
+            counter.setColor(new Color(255, 221, 120));
+            counter.drawString(coins, x + 34, y + 23);
+        } finally {
+            counter.dispose();
         }
     }
 
@@ -531,7 +629,7 @@ public class UI {
     public void drawMessage() {
 
         int messageX = 24;
-        int messageY = 104;
+        int messageY = gp.tileSize + gp.tileSize / 2 + 65;
         g2.setFont(g2.getFont().deriveFont(Font.BOLD, 18F));
 
         for (int i = 0; i < message.size();) {

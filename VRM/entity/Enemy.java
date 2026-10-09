@@ -12,6 +12,18 @@ public abstract class Enemy extends Entity {
     private final EnemyRarity rarity;
     private boolean lootGenerated;
     private int slowCounter;
+    private int animationTicks;
+    private int lastVisualAttack = -100;
+    private int visualX, visualY;
+    private boolean visualPositionInitialized;
+    private boolean visuallyMoving;
+
+    protected final int animationTicks() { return animationTicks; }
+    protected final boolean visuallyMoving() { return visuallyMoving; }
+    protected final void markVisualAttack() { lastVisualAttack = animationTicks; }
+    protected final int visualRecoilFrames() {
+        return Math.max(0, 8 - (animationTicks - lastVisualAttack));
+    }
 
     protected Enemy(GamePanel gp, String name, int maxLife, int attack, int defense,
             EnemyRarity rarity) {
@@ -87,6 +99,11 @@ public abstract class Enemy extends Entity {
     }
 
     protected final void updateTemporaryStates() {
+        animationTicks++;
+        visuallyMoving = visualPositionInitialized && (visualX != worldX || visualY != worldY);
+        visualX = worldX;
+        visualY = worldY;
+        visualPositionInitialized = true;
         if (slowCounter > 0) {
             slowCounter--;
         }

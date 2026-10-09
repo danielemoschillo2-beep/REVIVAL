@@ -80,7 +80,9 @@ public final class RoomGeometry {
 
         int roomWidth = columns * tileSize;
         int roomHeight = rows * tileSize;
-        int doorLength = doorSize * tileSize;
+        // Mezzo tile di tolleranza rende il passaggio agevole anche fuori dal centro.
+        int doorLength = Math.min(doorSize * tileSize + tileSize / 2,
+                Math.min(columns - wallThickness * 2, rows - wallThickness * 2) * tileSize);
         int wallSize = wallThickness * tileSize;
         int horizontalDoorStart = (roomWidth - doorLength) / 2;
         int verticalDoorStart = (roomHeight - doorLength) / 2;

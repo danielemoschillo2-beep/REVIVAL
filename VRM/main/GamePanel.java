@@ -5,11 +5,11 @@ import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
 import java.awt.Point;
 import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -79,9 +79,8 @@ public class GamePanel extends JPanel implements Runnable {
     // double playerSpeed = 4;
 
     public GamePanel() {
+        logicalScreen = new BufferedImage(logicalWidth, logicalHeight, BufferedImage.TYPE_INT_RGB);
 
-        logicalScreen = new BufferedImage(
-                logicalWidth, logicalHeight, BufferedImage.TYPE_INT_ARGB);
         roomRenderer = new RoomRenderer(this);
         roomManager = new RoomManager(this);
         this.setPreferredSize(new Dimension(logicalWidth, logicalHeight));
@@ -283,6 +282,7 @@ public class GamePanel extends JPanel implements Runnable {
         if (gameState == playState) {
 
             if (roomManager.isTransitioning()) {
+                player.updateDoorWalkAnimation();
                 roomManager.updateTransition();
                 return;
             }
@@ -316,7 +316,9 @@ public class GamePanel extends JPanel implements Runnable {
                 RenderingHints.KEY_TEXT_ANTIALIASING,
                 RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         logicalGraphics.setRenderingHint(
-                RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+                RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+        logicalGraphics.setRenderingHint(
+                RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_SPEED);
 
         drawLogicalScene(logicalGraphics);
         logicalGraphics.dispose();
@@ -427,8 +429,15 @@ public class GamePanel extends JPanel implements Runnable {
         currentGraphics.translate(
                 Math.round(travelX * (1F - progress)),
                 Math.round(travelY * (1F - progress)));
-        drawRoomLayer(currentGraphics, getCurrentRoom(), true);
+        drawRoomLayer(currentGraphics, getCurrentRoom(), false);
         currentGraphics.dispose();
+
+        // Il giocatore attraversa lo schermo in continuità, indipendente dai due fondali.
+        Graphics2D playerGraphics = (Graphics2D) g2.create();
+        playerGraphics.translate(roomManager.getTransitionPlayerX() - player.worldX,
+                roomManager.getTransitionPlayerY() - player.worldY);
+        player.draw(playerGraphics);
+        playerGraphics.dispose();
     }
 
     private void drawRoomLayer(Graphics2D g2, Room room, boolean includePlayer) {

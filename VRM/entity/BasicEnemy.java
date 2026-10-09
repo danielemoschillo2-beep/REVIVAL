@@ -16,6 +16,7 @@ import VRM.main.GamePanel;
 /** Primo nemico concreto: alterna inseguimento e brevi pause. */
 public final class BasicEnemy extends Enemy {
 
+    private final EnemySprite fearTexture;
     private EnemyState state = EnemyState.IDLE;
     private int stateCounter;
     private int walkAnimationCounter;
@@ -24,6 +25,10 @@ public final class BasicEnemy extends Enemy {
     private final BufferedImage walkTexture2;
 
     public BasicEnemy(GamePanel gp, int worldX, int worldY) {
+        this(gp, worldX, worldY, 1);
+    }
+
+    public BasicEnemy(GamePanel gp, int worldX, int worldY, int floorNumber) {
         super(gp, "nemico base", Variable.BASIC_ENEMY_LIFE,
                 Variable.BASIC_ENEMY_ATTACK, Variable.BASIC_ENEMY_DEFENSE,
                 EnemyRarity.COMMON);
@@ -32,6 +37,8 @@ public final class BasicEnemy extends Enemy {
         speed = Variable.BASIC_ENEMY_SPEED;
         solidArea = new Rectangle(
                 0, 0, Variable.BASIC_ENEMY_SIZE, Variable.BASIC_ENEMY_SIZE);
+        fearTexture = floorNumber == 1 ? null
+                : new EnemySprite(gp, "basic", Variable.BASIC_ENEMY_SIZE, floorNumber);
         String texturePath = Constants.RUNNER_TEXTURE_PATH;
         idleTexture = loadTexture(texturePath + "spider_idle.png");
         walkTexture1 = loadTexture(texturePath + "spider_walk_1.png");
@@ -100,6 +107,13 @@ public final class BasicEnemy extends Enemy {
             g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.45F));
         }
 
+        if (fearTexture != null) {
+            EnemySprite.Motion motion = visuallyMoving() ? EnemySprite.Motion.MOVE : EnemySprite.Motion.IDLE;
+            fearTexture.draw(g2, worldX, worldY, isHitFlashing(), animationTicks(),
+                    motion, 0F, 0, direction, dying);
+            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1F));
+            return;
+        }
         BufferedImage texture = selectTexture();
         double rotation = switch (direction) {
             case DOWN -> 0D;

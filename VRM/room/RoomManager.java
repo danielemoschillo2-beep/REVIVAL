@@ -23,6 +23,8 @@ public class RoomManager {
     private Room previousRoom;
     private DoorDirection transitionDirection;
     private int transitionFrame;
+    private int transitionPlayerStartX;
+    private int transitionPlayerStartY;
 
     public RoomManager(GamePanel gp) {
         this.gp = gp;
@@ -69,6 +71,15 @@ public class RoomManager {
     }
 
     private void enterRoom(Player player, Room destination, DoorDirection entrance) {
+        transitionPlayerStartX = player.worldX;
+        transitionPlayerStartY = player.worldY;
+        Rectangle exit = currentRoom.getGeometry().getDoorPixelBounds(entrance.opposite(), gp.tileSize);
+        int lateralOffset = switch (entrance) {
+            case UP, DOWN -> player.worldX + player.solidArea.x + player.solidArea.width / 2
+                    - gp.getRoomOffsetX() - exit.x - exit.width / 2;
+            case LEFT, RIGHT -> player.worldY + player.solidArea.y + player.solidArea.height / 2
+                    - gp.getRoomOffsetY() - exit.y - exit.height / 2;
+        };
         currentRoom.getContent().clearProjectiles();
         previousRoom = currentRoom;
         transitionDirection = entrance.opposite();
@@ -76,9 +87,14 @@ public class RoomManager {
         currentRoom = destination;
         gp.entityManager.useRoomContent(currentRoom.getContent());
         revealCurrentRoomAndNeighbours();
-        activateCurrentRoom();
         updateRuntimeCoordinates();
-        placePlayerInsideRoom(player, entrance);
+        placePlayerInsideRoom(player, entrance, lateralOffset);
+        player.direction = switch (transitionDirection) {
+            case UP -> VRM.entity.EntityEnums.Direction.UP;
+            case DOWN -> VRM.entity.EntityEnums.Direction.DOWN;
+            case LEFT -> VRM.entity.EntityEnums.Direction.LEFT;
+            case RIGHT -> VRM.entity.EntityEnums.Direction.RIGHT;
+        };
     }
 
     public boolean isTransitioning() {
@@ -93,6 +109,8 @@ public class RoomManager {
             previousRoom = null;
             transitionDirection = null;
             transitionFrame = 0;
+            // La porta si chiude alle spalle del giocatore, dopo l'attraversamento.
+            activateCurrentRoom();
         }
     }
 
@@ -112,6 +130,16 @@ public class RoomManager {
 
     public DoorDirection getTransitionDirection() {
         return transitionDirection;
+    }
+
+    public int getTransitionPlayerX() {
+        return Math.round(transitionPlayerStartX
+                + (gp.player.worldX - transitionPlayerStartX) * getTransitionProgress());
+    }
+
+    public int getTransitionPlayerY() {
+        return Math.round(transitionPlayerStartY
+                + (gp.player.worldY - transitionPlayerStartY) * getTransitionProgress());
     }
 
     private void activateCurrentRoom() {
@@ -185,7 +213,7 @@ public class RoomManager {
         }
     }
 
-    private void placePlayerInsideRoom(Player player, DoorDirection entrance) {
+    private void placePlayerInsideRoom(Player player, DoorDirection entrance, int lateralOffset) {
         Rectangle walkableTiles = currentRoom.getGeometry().getWalkableBounds();
         Rectangle walkablePixels = new Rectangle(
                 gp.getRoomOffsetX() + walkableTiles.x * gp.tileSize,
@@ -196,6 +224,14 @@ public class RoomManager {
 
         int doorCenterX = gp.getRoomOffsetX() + door.x + door.width / 2;
         int doorCenterY = gp.getRoomOffsetY() + door.y + door.height / 2;
+        // Conserva la corsia attraversata: nessuno scatto laterale verso il centro.
+        if (entrance == DoorDirection.UP || entrance == DoorDirection.DOWN) {
+            int clearance = Math.max(0, (door.width - player.solidArea.width) / 2);
+            doorCenterX += Math.max(-clearance, Math.min(clearance, lateralOffset));
+        } else {
+            int clearance = Math.max(0, (door.height - player.solidArea.height) / 2);
+            doorCenterY += Math.max(-clearance, Math.min(clearance, lateralOffset));
+        }
         int solidX;
         int solidY;
 
@@ -241,6 +277,9 @@ public class RoomManager {
 
         getCurrentFloor().setState(FloorState.COMPLETED);
         currentRoom.getContent().clearProjectiles();
+        previousRoom = null;
+        transitionDirection = null;
+        transitionFrame = 0;
         currentFloorIndex++;
         getCurrentFloor().setState(FloorState.ACTIVE);
         currentRoom = getCurrentFloor().getRoomMap().getStartRoom();

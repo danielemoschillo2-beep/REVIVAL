@@ -5,6 +5,7 @@ import java.awt.Rectangle;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Iterator;
 import java.util.Random;
 
 import VRM.config.Variable;
@@ -153,8 +154,26 @@ public final class RoomContentGenerator {
                 kind = EnemyKind.RANGED;
                 rangedEnemies++;
             }
-            room.getContent().addEnemy(createEnemy(
-                    spawnTiles.get(index), room.getGeometry(), kind, random.nextLong()));
+            long behaviorSeed = random.nextLong();
+            for (Iterator<Point> candidates = spawnTiles.iterator(); candidates.hasNext();) {
+                Point tile = candidates.next();
+                int size = enemySize(kind);
+                Point position = centerEntityInTile(tile, room.getGeometry(), size);
+                Rectangle bounds = new Rectangle(position.x, position.y, size, size);
+                boolean crowded = room.getContent().getEnemies().stream().anyMatch(existing -> {
+                    Rectangle occupied = new Rectangle(existing.worldX + existing.solidArea.x,
+                            existing.worldY + existing.solidArea.y,
+                            existing.solidArea.width, existing.solidArea.height);
+                    int clearance = Math.max(0, Variable.ENEMY_MIN_SEPARATION) + gp.tileSize / 4;
+                    occupied.grow(clearance, clearance);
+                    return bounds.intersects(occupied);
+                });
+                if (crowded) continue;
+                room.getContent().addEnemy(createEnemy(tile, room.getGeometry(), kind,
+                        behaviorSeed, floor.getFloorNumber()));
+                candidates.remove();
+                break;
+            }
         }
     }
 
@@ -240,26 +259,30 @@ public final class RoomContentGenerator {
     }
 
     private Enemy createEnemy(Point tile, RoomGeometry geometry,
-            EnemyKind kind, long behaviorSeed) {
+            EnemyKind kind, long behaviorSeed, int floorNumber) {
         // Il calcolo non dipende da RoomManager, che in questa fase è ancora in costruzione.
         int roomOffsetX = (gp.logicalWidth - geometry.getColumns() * gp.tileSize) / 2;
         int roomOffsetY = (gp.logicalHeight - geometry.getRows() * gp.tileSize) / 2;
-        int size = switch (kind) {
+        int size = enemySize(kind);
+        int inset = (gp.tileSize - size) / 2;
+        int x = roomOffsetX + tile.x * gp.tileSize + inset;
+        int y = roomOffsetY + tile.y * gp.tileSize + inset;
+        return switch (kind) {
+            case BASIC -> new BasicEnemy(gp, x, y, floorNumber);
+            case RANGED -> new RangedEnemy(gp, x, y, floorNumber);
+            case HEAVY -> new HeavyEnemy(gp, x, y, floorNumber);
+            case ARMORED -> new ArmoredEnemy(gp, x, y, behaviorSeed, floorNumber);
+            case TRICKSTER -> new TricksterEnemy(gp, x, y, behaviorSeed, floorNumber);
+        };
+    }
+
+    private int enemySize(EnemyKind kind) {
+        return switch (kind) {
             case BASIC -> Variable.BASIC_ENEMY_SIZE;
             case RANGED -> Variable.RANGED_ENEMY_SIZE;
             case HEAVY -> Variable.HEAVY_ENEMY_SIZE;
             case ARMORED -> Variable.ARMORED_ENEMY_SIZE;
             case TRICKSTER -> Variable.TRICKSTER_ENEMY_SIZE;
-        };
-        int inset = (gp.tileSize - size) / 2;
-        int x = roomOffsetX + tile.x * gp.tileSize + inset;
-        int y = roomOffsetY + tile.y * gp.tileSize + inset;
-        return switch (kind) {
-            case BASIC -> new BasicEnemy(gp, x, y);
-            case RANGED -> new RangedEnemy(gp, x, y);
-            case HEAVY -> new HeavyEnemy(gp, x, y);
-            case ARMORED -> new ArmoredEnemy(gp, x, y, behaviorSeed);
-            case TRICKSTER -> new TricksterEnemy(gp, x, y, behaviorSeed);
         };
     }
 

@@ -17,6 +17,7 @@ import VRM.main.GamePanel;
 public final class BossEnemy extends Enemy {
 
     private final int floorNumber;
+    private final EnemySprite floor2Texture;
     private final BufferedImage floor1MaskTexture;
     private int shotCounter;
     private int attackSequence;
@@ -34,6 +35,8 @@ public final class BossEnemy extends Enemy {
         this.worldX = worldX;
         this.worldY = worldY;
         this.floorNumber = floorNumber;
+        floor2Texture = floorNumber == 2
+                ? new EnemySprite(gp, "boss", Variable.BOSS_SIZE, 2) : null;
         speed = speedForFloor(floorNumber);
         direction = floorNumber == 2 ? Direction.RIGHT : Direction.DOWN;
         solidArea = new Rectangle(0, 0, Variable.BOSS_SIZE, Variable.BOSS_SIZE);
@@ -217,6 +220,7 @@ public final class BossEnemy extends Enemy {
     }
 
     private void fireFloorAttack() {
+        markVisualAttack();
         if (floorNumber == 1) {
             if (attackSequence++ % 2 == 0) {
                 fireCardinalAttack();
@@ -341,6 +345,16 @@ public final class BossEnemy extends Enemy {
             g2.setColor(new Color(245, 175, 195, 135));
             g2.drawOval(worldX - pulse, worldY - pulse,
                     size + pulse * 2, size + pulse * 2);
+        }
+        if (floor2Texture != null) {
+            float warning = EnemySprite.warningProgress(shotCounter,
+                    getShotInterval(), Variable.BOSS_PATROL_PAUSE_FRAMES);
+            EnemySprite.Motion motion = warning > 0F ? EnemySprite.Motion.WINDUP
+                    : visuallyMoving() ? EnemySprite.Motion.MOVE : EnemySprite.Motion.IDLE;
+            floor2Texture.draw(g2, worldX, worldY, isHitFlashing(), animationTicks(),
+                    motion, warning, visualRecoilFrames(), direction, dying);
+            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1F));
+            return;
         }
         g2.setColor(new Color(25, 20, 30));
         g2.fillOval(worldX - 3, worldY - 3, size + 6, size + 6);

@@ -34,6 +34,13 @@ public class ResourceLoader {
         return scaledImage;
     }
 
+    /** Carica la sorgente intera per ispezioni e anteprime; non usato nel draw dei nemici. */
+    public BufferedImage loadOriginalImage(String path) {
+        validateRequest(path, 1, 1);
+        String cacheKey = path + "|original";
+        return imageCache.computeIfAbsent(cacheKey, key -> readImage(path));
+    }
+
     private BufferedImage readImage(String path) {
         InputStream resource = ResourceLoader.class.getResourceAsStream(path);
 

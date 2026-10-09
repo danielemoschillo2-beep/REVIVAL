@@ -48,29 +48,9 @@ public final class Constants {
             "/VRM/res/projectile/boss_floor1_projectile.png";
     public static final String RUNNER_TEXTURE_PATH =
             "/VRM/res/monster/runner/";
-    // Attiva il fondale sperimentale del primo piano senza eliminare i tile originali.
-    public static final boolean USE_FLOOR1_EXPERIMENTAL_BACKGROUND = true;
-    public static final int FLOOR1_EXPERIMENTAL_VARIANTS = 3;
-    // Limiti del parquet nei PNG: sinistra, alto, destra, basso (ultimi esclusi).
-    public static final int[][] FLOOR1_FLOOR_SOURCE_BOUNDS = {
-            { 68, 72, 748, 458 },
-            { 82, 90, 732, 455 },
-            { 78, 64, 738, 466 }
-    };
-    // Campioni di intonaco senza giunte: x alto/basso, y sinistra/destra.
-    public static final int[][] FLOOR1_DOOR_WALL_SAMPLES = {
-            { 405, 405, 280, 280 },
-            { 420, 420, 262, 262 },
-            { 445, 445, 262, 262 }
-    };
-    public static final String FLOOR1_EXPERIMENTAL_BACKGROUND_PATH =
-            ROOM_TEXTURE_BASE_PATH + "floor1_experimental/backgrounds/normalized/";
-    public static final String FLOOR1_EXPERIMENTAL_DOOR_PATH =
-            ROOM_TEXTURE_BASE_PATH + "floor1_experimental/doors/integrated/normalized/";
-
     public static int getWallTypesForFloor(int floorNumber) {
         return switch (floorNumber) {
-            case 1 -> FLOOR1_EXPERIMENTAL_VARIANTS;
+            case 1 -> 3;
             case 2 -> 4;
             case 3 -> 6;
             default -> throw new IllegalArgumentException("Numero del piano non valido");

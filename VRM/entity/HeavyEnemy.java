@@ -14,6 +14,8 @@ import VRM.main.GamePanel;
 /** Nemico resistente che alterna pause e brevi cariche verso il giocatore. */
 public final class HeavyEnemy extends Enemy {
 
+    private final EnemySprite texture;
+
     private EnemyState state = EnemyState.PAUSED;
     private int stateCounter;
     private double preciseX;
@@ -22,8 +24,13 @@ public final class HeavyEnemy extends Enemy {
     private double chargeY;
 
     public HeavyEnemy(GamePanel gp, int worldX, int worldY) {
+        this(gp, worldX, worldY, 1);
+    }
+
+    public HeavyEnemy(GamePanel gp, int worldX, int worldY, int floorNumber) {
         super(gp, "nemico resistente", Variable.HEAVY_ENEMY_LIFE,
                 Variable.HEAVY_ENEMY_ATTACK, 0, EnemyRarity.UNCOMMON);
+        texture = new EnemySprite(gp, "heavy", Variable.HEAVY_ENEMY_SIZE, floorNumber);
         this.worldX = worldX;
         this.worldY = worldY;
         preciseX = worldX;
@@ -176,16 +183,12 @@ public final class HeavyEnemy extends Enemy {
             g2.drawOval(worldX - pulse, worldY - pulse,
                     size + pulse * 2, size + pulse * 2);
         }
-        g2.setColor(new Color(65, 38, 35));
-        g2.fillOval(worldX - 2, worldY - 2, size + 4, size + 4);
-        g2.setColor(isHitFlashing()
-                ? Color.WHITE
-                : state == EnemyState.PAUSED
-                ? new Color(155, 92, 54)
-                : new Color(205, 78, 48));
-        g2.fillOval(worldX, worldY, size, size);
-        g2.setColor(new Color(246, 205, 145));
-        g2.fillRect(worldX + 11, worldY + 15, size - 22, 8);
+        float warning = state == EnemyState.PAUSED
+                ? EnemySprite.warningProgress(stateCounter, Variable.HEAVY_ENEMY_PAUSE_FRAMES, 15) : 0F;
+        EnemySprite.Motion motion = state != EnemyState.PAUSED ? EnemySprite.Motion.CHARGE
+                : warning > 0F ? EnemySprite.Motion.WINDUP : EnemySprite.Motion.IDLE;
+        texture.draw(g2, worldX, worldY, isHitFlashing(), animationTicks(),
+                motion, warning, visualRecoilFrames(), direction, dying);
         g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1F));
     }
 }

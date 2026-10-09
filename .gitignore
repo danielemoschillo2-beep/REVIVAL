@@ -1,8 +1,54 @@
-.DS_Store
+# Documentazione e materiali di lavoro locali
+*.[mM][dD]
+*.[mM][aA][rR][kK][dD][oO][wW][nN]
+/docs/
+
+# Configurazioni e cronologia degli assistenti
+.codex/
+.agents/
+.claude/
+.cursor/
+.gemini/
+.aider*
+.continue/
+.copilot/
+
+# Concept e sorgenti grafiche non usati dal gioco
+/BOSS_maschera_primo_piano.png
+/VRM/res/concepts/
+/VRM/res/monster/soglia/
+/VRM/res/**/source/
+/VRM/res/monster/fears/floor*/*-atlas.png
+!/VRM/res/monster/fears/floor*/*-simple-atlas.png
+
+# Compilazione e strumenti locali
 *.class
 bin/
 out/
 target/
+build/
+.gradle/
+.tools/
+__pycache__/
+*.py[cod]
+
+# Editor, sistema operativo e file temporanei
 .idea/
 .vscode/
-.tools/
+*.iml
+.DS_Store
+._*
+Thumbs.db
+Desktop.ini
+*.log
+*.tmp
+*.bak
+*.swp
+*.swo
+*~
+
+# Configurazioni private locali
+.env
+.env.*
+!.env.example
+.aws/

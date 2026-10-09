@@ -3,7 +3,6 @@ package VRM.entity;
 import java.awt.AlphaComposite;
 import java.awt.Color;
 import java.awt.Graphics2D;
-import java.awt.Polygon;
 import java.awt.Rectangle;
 
 import VRM.config.Variable;
@@ -15,11 +14,18 @@ import VRM.main.GamePanel;
 /** Nemico fragile che controlla la distanza e utilizza proiettili mirati. */
 public final class RangedEnemy extends Enemy {
 
+    private final EnemySprite texture;
+
     private int shotCounter;
 
     public RangedEnemy(GamePanel gp, int worldX, int worldY) {
+        this(gp, worldX, worldY, 1);
+    }
+
+    public RangedEnemy(GamePanel gp, int worldX, int worldY, int floorNumber) {
         super(gp, "nemico a distanza", Variable.RANGED_ENEMY_LIFE,
                 Variable.RANGED_ENEMY_CONTACT_ATTACK, 0, EnemyRarity.COMMON);
+        texture = new EnemySprite(gp, "shooter", Variable.RANGED_ENEMY_SIZE, floorNumber);
         this.worldX = worldX;
         this.worldY = worldY;
         speed = Variable.RANGED_ENEMY_SPEED;
@@ -93,6 +99,7 @@ public final class RangedEnemy extends Enemy {
     }
 
     private void fireAtPlayer() {
+        markVisualAttack();
         double deltaX = playerCenterX() - enemyCenterX();
         double deltaY = playerCenterY() - enemyCenterY();
         double length = Math.hypot(deltaX, deltaY);
@@ -141,11 +148,6 @@ public final class RangedEnemy extends Enemy {
         }
 
         int size = Variable.RANGED_ENEMY_SIZE;
-        int centerX = worldX + size / 2;
-        int centerY = worldY + size / 2;
-        Polygon body = new Polygon(
-                new int[] { centerX, worldX + size, centerX, worldX },
-                new int[] { worldY, centerY, worldY + size, centerY }, 4);
         int telegraphStart = Math.max(0, Variable.RANGED_ENEMY_SHOT_INTERVAL_FRAMES
                 - Variable.RANGED_ENEMY_TELEGRAPH_FRAMES);
         if (shotCounter >= telegraphStart) {
@@ -154,11 +156,12 @@ public final class RangedEnemy extends Enemy {
             g2.drawOval(worldX - pulse, worldY - pulse,
                     size + pulse * 2, size + pulse * 2);
         }
-        g2.setColor(isHitFlashing() ? Color.WHITE : new Color(45, 125, 155));
-        g2.fillPolygon(body);
-        g2.setColor(new Color(190, 235, 235));
-        g2.drawPolygon(body);
-        g2.fillOval(centerX - 4, centerY - 4, 8, 8);
+        float warning = EnemySprite.warningProgress(shotCounter,
+                Variable.RANGED_ENEMY_SHOT_INTERVAL_FRAMES, Variable.RANGED_ENEMY_TELEGRAPH_FRAMES);
+        EnemySprite.Motion motion = warning > 0F ? EnemySprite.Motion.WINDUP
+                : visuallyMoving() ? EnemySprite.Motion.MOVE : EnemySprite.Motion.IDLE;
+        texture.draw(g2, worldX, worldY, isHitFlashing(), animationTicks(),
+                motion, warning, visualRecoilFrames(), direction, dying);
         g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1F));
     }
 }
