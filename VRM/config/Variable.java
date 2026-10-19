@@ -23,6 +23,7 @@ public final class Variable {
     public static int MAP_MAX_HEIGHT = 7;
     public static int MAX_DOORS_PER_ROOM = 3;
     public static int MAX_START_ROOM_DOORS = 2;
+    // Distanza minima dallo spawn sia lungo il percorso sia sulla griglia della mappa.
     public static int MIN_BOSS_DISTANCE = 4;
     public static int MIN_SPECIAL_ROOM_DISTANCE = 2;
     public static int MAX_GENERATION_ATTEMPTS = 500;

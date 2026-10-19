@@ -69,6 +69,13 @@ public class KeyHandler implements KeyListener {
         else if (gp.gameState == gp.victoryState) {
             victoryState(code);
         }
+        else if (gp.gameState == gp.deathState) {
+            if (code == KeyEvent.VK_R) {
+                gp.debugContinueAfterDeath();
+            } else if (code == KeyEvent.VK_ENTER) {
+                gp.startNewRun();
+            }
+        }
 
     }
 

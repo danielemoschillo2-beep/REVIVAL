@@ -69,6 +69,7 @@ public class GamePanel extends JPanel implements Runnable {
     public final int dialogueState = 3;
     public final int characterState = 4;
     public final int victoryState = 5;
+    public final int deathState = 6;
     private int victoryTimer;
 
     // giocatore in posizione base (ci seerviva prima per vedere
@@ -185,6 +186,31 @@ public class GamePanel extends JPanel implements Runnable {
         return roomManager.advanceToNextFloor(player);
     }
 
+    private boolean checkPlayerDeath() {
+        if (player.life > 0) {
+            return false;
+        }
+        player.life = 0;
+        keyHandler.resetGameplayInput();
+        stopMusic();
+        gameState = deathState;
+        return true;
+    }
+
+    public void debugContinueAfterDeath() {
+        if (gameState != deathState) {
+            return;
+        }
+        player.life = player.maxLife;
+        player.invincible = true;
+        player.invincibleCounter = 0;
+        entityManager.clearProjectiles();
+        keyHandler.resetGameplayInput();
+        gameState = playState;
+        ui.addMessage("DEBUG: partita ripresa, cuori ripristinati");
+        playMusic(0);
+    }
+
     public void startVictorySequence() {
         if (gameState == victoryState) {
             return;
@@ -281,6 +307,10 @@ public class GamePanel extends JPanel implements Runnable {
 
         if (gameState == playState) {
 
+            if (checkPlayerDeath()) {
+                return;
+            }
+
             if (roomManager.isTransitioning()) {
                 player.updateDoorWalkAnimation();
                 roomManager.updateTransition();
@@ -289,7 +319,13 @@ public class GamePanel extends JPanel implements Runnable {
 
             // giocatore
             player.update();
+            if (checkPlayerDeath()) {
+                return;
+            }
             entityManager.update();
+            if (checkPlayerDeath()) {
+                return;
+            }
             roomManager.update(player);
         }
 

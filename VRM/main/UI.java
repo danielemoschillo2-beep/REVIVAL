@@ -152,6 +152,44 @@ public class UI {
         if (gp.gameState == gp.victoryState) {
             drawVictoryScreen();
         }
+        if (gp.gameState == gp.deathState) {
+            drawDeathScreen();
+        }
+    }
+
+    private void drawDeathScreen() {
+        Graphics2D saved = g2;
+        g2 = (Graphics2D) saved.create();
+        try {
+            g2.setComposite(AlphaComposite.SrcOver);
+            g2.setColor(new Color(12, 15, 21, 225));
+            g2.fillRect(0, 0, gp.logicalWidth, gp.logicalHeight);
+            int centerX = gp.logicalWidth / 2;
+            int top = gp.logicalHeight / 2 - 176;
+            g2.setColor(new Color(30, 28, 34));
+            g2.fillRoundRect(centerX - 264, top, 528, 352, 16, 16);
+            g2.setColor(new Color(117, 67, 74));
+            g2.drawRoundRect(centerX - 264, top, 528, 352, 16, 16);
+            g2.drawImage(heart_blank, centerX - gp.tileSize / 2, top + 24, null);
+
+            g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 42));
+            g2.setColor(new Color(233, 181, 174));
+            victoryText("SEI CADUTO", top + 119);
+            g2.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 15));
+            g2.setColor(new Color(192, 187, 191));
+            victoryText("Il percorso si interrompe qui.", top + 151);
+            victoryText("Piano " + gp.getCurrentFloor().getFloorNumber()
+                    + " / " + Constants.NUM_FLOORS + "   ·   Monete " + gp.player.coin, top + 181);
+
+            g2.setColor(new Color(227, 204, 165));
+            g2.fillRoundRect(centerX - 216, top + 207, 432, 44, 8, 8);
+            g2.setColor(new Color(30, 28, 34));
+            g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 16));
+            victoryText("[ INVIO ]  NUOVA PARTITA", top + 235);
+        } finally {
+            g2.dispose();
+            g2 = saved;
+        }
     }
 
     public void resetForNewRun() {
@@ -495,7 +533,7 @@ public class UI {
             g2.setColor(new Color(245, 220, 155));
             g2.drawString(shopHint, getXforCenteredText(shopHint), gp.logicalHeight - 18);
         } else if (gp.entityManager.getReward() instanceof FloorExit) {
-            String exitHint = "Avvicinati alla discesa e premi INVIO";
+            String exitHint = "Avvicinati alla botola e premi INVIO";
             g2.setColor(new Color(205, 185, 225));
             g2.drawString(exitHint, getXforCenteredText(exitHint), gp.logicalHeight - 18);
         }

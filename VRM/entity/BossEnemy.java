@@ -17,7 +17,8 @@ import VRM.main.GamePanel;
 public final class BossEnemy extends Enemy {
 
     private final int floorNumber;
-    private final EnemySprite floor2Texture;
+    private final EnemySprite bodyTexture;
+    private final FinalBossSprite finalBossTexture;
     private final BufferedImage floor1MaskTexture;
     private int shotCounter;
     private int attackSequence;
@@ -35,8 +36,10 @@ public final class BossEnemy extends Enemy {
         this.worldX = worldX;
         this.worldY = worldY;
         this.floorNumber = floorNumber;
-        floor2Texture = floorNumber == 2
-                ? new EnemySprite(gp, "boss", Variable.BOSS_SIZE, 2) : null;
+        bodyTexture = floorNumber == 2
+                ? new EnemySprite(gp, "boss", Variable.BOSS_SIZE, floorNumber) : null;
+        finalBossTexture = floorNumber == 3
+                ? new FinalBossSprite(gp, Variable.BOSS_SIZE, worldX, worldY) : null;
         speed = speedForFloor(floorNumber);
         direction = floorNumber == 2 ? Direction.RIGHT : Direction.DOWN;
         solidArea = new Rectangle(0, 0, Variable.BOSS_SIZE, Variable.BOSS_SIZE);
@@ -52,6 +55,7 @@ public final class BossEnemy extends Enemy {
         visualAnimationFrame++;
         if (dying) {
             updateTemporaryStates();
+            updateFinalBossAnimation();
             return;
         }
 
@@ -62,6 +66,15 @@ public final class BossEnemy extends Enemy {
             shotCounter = 0;
         }
         updateTemporaryStates();
+        updateFinalBossAnimation();
+    }
+
+    private void updateFinalBossAnimation() {
+        if (finalBossTexture != null) {
+            finalBossTexture.update(worldX, worldY,
+                    EnemySprite.warningProgress(shotCounter, getShotInterval(), 16),
+                    dashCounter > 0, dying);
+        }
     }
 
     private void updateFloorMovement() {
@@ -346,12 +359,17 @@ public final class BossEnemy extends Enemy {
             g2.drawOval(worldX - pulse, worldY - pulse,
                     size + pulse * 2, size + pulse * 2);
         }
-        if (floor2Texture != null) {
+        if (finalBossTexture != null) {
+            finalBossTexture.draw(g2, worldX, worldY, isHitFlashing());
+            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1F));
+            return;
+        }
+        if (bodyTexture != null) {
             float warning = EnemySprite.warningProgress(shotCounter,
                     getShotInterval(), Variable.BOSS_PATROL_PAUSE_FRAMES);
             EnemySprite.Motion motion = warning > 0F ? EnemySprite.Motion.WINDUP
                     : visuallyMoving() ? EnemySprite.Motion.MOVE : EnemySprite.Motion.IDLE;
-            floor2Texture.draw(g2, worldX, worldY, isHitFlashing(), animationTicks(),
+            bodyTexture.draw(g2, worldX, worldY, isHitFlashing(), animationTicks(),
                     motion, warning, visualRecoilFrames(), direction, dying);
             g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1F));
             return;

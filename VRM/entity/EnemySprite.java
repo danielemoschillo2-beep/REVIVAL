@@ -24,19 +24,24 @@ final class EnemySprite {
         frames = CACHE.computeIfAbsent(path + "|" + size, key -> loadFrames(gp, path, size));
     }
 
+    private static BufferedImage hitFrame(BufferedImage pose, int size) {
+        BufferedImage hit = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D graphics = hit.createGraphics();
+        graphics.drawImage(pose, 0, 0, null);
+        graphics.setComposite(AlphaComposite.SrcAtop);
+        graphics.setColor(new Color(255, 255, 255, 190));
+        graphics.fillRect(0, 0, size, size);
+        graphics.dispose();
+        return hit;
+    }
+
     private static Frames loadFrames(GamePanel gp, String path, int size) {
         BufferedImage atlas = gp.resourceLoader.loadImage(path, size * 2, size * 2);
         BufferedImage[][] images = new BufferedImage[2][4];
         BufferedImage[][] hits = new BufferedImage[2][4];
         for (int index = 0; index < 4; index++) {
             BufferedImage pose = atlas.getSubimage((index % 2) * size, (index / 2) * size, size, size);
-            BufferedImage hit = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
-            Graphics2D graphics = hit.createGraphics();
-            graphics.drawImage(pose, 0, 0, null);
-            graphics.setComposite(AlphaComposite.SrcAtop);
-            graphics.setColor(new Color(255, 255, 255, 190));
-            graphics.fillRect(0, 0, size, size);
-            graphics.dispose();
+            BufferedImage hit = hitFrame(pose, size);
             images[0][index] = pose;
             hits[0][index] = hit;
             images[1][index] = mirrorHorizontally(pose);

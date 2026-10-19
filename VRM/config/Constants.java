@@ -33,13 +33,9 @@ public final class Constants {
     public static final int MINIMAP_MARGIN = 16;
 
     // Risorse grafiche delle stanze
-    public static final int NUM_WALL_TILES = 26;
     public static final int NUM_WALL_TYPES = 4;
     public static final int NUM_GROUND_TEXTURES = 6;
     public static final int FIRST_GROUND_TEXTURE = 11;
-    public static final int GROUND_BLOCK_COLUMNS = 7;
-    public static final int GROUND_BLOCK_ROWS = 4;
-    public static final String ROOM_TEXTURE_BASE_PATH = "/VRM/res/room/";
     public static final String SHOOTER_PROJECTILE_TEXTURE =
             "/VRM/res/projectile/enemy_shooter_projectile.png";
     public static final String FLOOR1_BOSS_MASK_TEXTURE =
@@ -51,8 +47,8 @@ public final class Constants {
     public static int getWallTypesForFloor(int floorNumber) {
         return switch (floorNumber) {
             case 1 -> 3;
-            case 2 -> 4;
-            case 3 -> 6;
+            case 2 -> 3;
+            case 3 -> 3;
             default -> throw new IllegalArgumentException("Numero del piano non valido");
         };
     }
@@ -63,22 +59,6 @@ public final class Constants {
         }
         return floorNumber * 10 + 1;
     }
-
-    // Indice della texture per ogni tile della cornice 17 x 11.
-    // Il valore -1 identifica l'area interna, disegnata con il pavimento.
-    public static final int[][] WALL_TILE_INDEX = {
-            { 0, 1, 2, 3, 4, 5, 6, 7, 8, 7, 6, 5, 4, 3, 2, 1, 0 },
-            { 9, 10, 11, 12, 13, 14, 15, 16, 17, 16, 15, 14, 13, 12, 11, 10, 9 },
-            { 18, 19, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 19, 18 },
-            { 20, 21, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 21, 20 },
-            { 22, 23, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 23, 22 },
-            { 24, 25, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 25, 24 },
-            { 22, 23, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 23, 22 },
-            { 20, 21, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 21, 20 },
-            { 18, 19, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 19, 18 },
-            { 9, 10, 11, 12, 13, 14, 15, 16, 17, 16, 15, 14, 13, 12, 11, 10, 9 },
-            { 0, 1, 2, 3, 4, 5, 6, 7, 8, 7, 6, 5, 4, 3, 2, 1, 0 }
-    };
 
     // Collisione del giocatore
     public static final int PLAYER_COLLISION_X = 5;

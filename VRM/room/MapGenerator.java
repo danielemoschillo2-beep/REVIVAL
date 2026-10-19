@@ -103,7 +103,7 @@ public final class MapGenerator {
         Map<Point, Integer> distances = calculateDistances(layout);
         Point start = layout.positions().get(0);
         int suitableLeaves = 0;
-        int farthestDistance = 0;
+        boolean hasBossCandidate = false;
 
         for (Point position : layout.positions()) {
             int degree = degrees.getOrDefault(position, 0);
@@ -113,13 +113,15 @@ public final class MapGenerator {
             if (!position.equals(start) && degree == 1
                     && distances.get(position) >= Variable.MIN_SPECIAL_ROOM_DISTANCE) {
                 suitableLeaves++;
-                farthestDistance = Math.max(farthestDistance, distances.get(position));
+                if (isBossCandidate(position, start, distances)) {
+                    hasBossCandidate = true;
+                }
             }
         }
 
         return degrees.get(start) <= Variable.MAX_START_ROOM_DOORS
                 && suitableLeaves >= 3
-                && farthestDistance >= Variable.MIN_BOSS_DISTANCE;
+                && hasBossCandidate;
     }
 
     private Map<Point, RoomType> assignRoomTypes(Layout layout, Random random) {
@@ -136,7 +138,10 @@ public final class MapGenerator {
             }
         }
 
-        Point boss = selectFarthestPosition(specialCandidates, distances, random);
+        List<Point> bossCandidates = specialCandidates.stream()
+                .filter(position -> isBossCandidate(position, start, distances))
+                .toList();
+        Point boss = selectFarthestPosition(bossCandidates, distances, random);
         specialCandidates.remove(boss);
         if (boss == null || distances.get(boss) < Variable.MIN_BOSS_DISTANCE
                 || specialCandidates.size() < 2) {
@@ -155,6 +160,13 @@ public final class MapGenerator {
         types.put(shop, RoomType.SHOP);
         types.put(reward, RoomType.REWARD);
         return types;
+    }
+
+    private boolean isBossCandidate(Point position, Point start, Map<Point, Integer> distances) {
+        int mapDistance = Math.abs(position.x - start.x) + Math.abs(position.y - start.y);
+        // Un percorso lungo può ripiegarsi vicino allo spawn: serve anche distanza sulla mappa.
+        return distances.get(position) >= Variable.MIN_BOSS_DISTANCE
+                && mapDistance >= Variable.MIN_BOSS_DISTANCE;
     }
 
     private Point selectFarthestPosition(List<Point> candidates,

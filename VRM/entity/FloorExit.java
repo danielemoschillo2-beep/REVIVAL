@@ -1,32 +1,34 @@
 package VRM.entity;
 
-import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
+import java.awt.image.BufferedImage;
 
 import VRM.entity.EntityEnums.EntityType;
 import VRM.main.GamePanel;
 
-/** Uscita provvisoria generata dopo la sconfitta del boss. */
+/** Botola aperta generata dopo la sconfitta del boss. */
 public final class FloorExit extends Entity {
+
+    public static final int WIDTH = 64;
+    public static final int HEIGHT = 48;
+    private static final int TEXTURE_SIZE = 64;
+    private final BufferedImage texture;
 
     public FloorExit(GamePanel gp, int worldX, int worldY) {
         super(gp);
         this.worldX = worldX;
         this.worldY = worldY;
-        name = "Discesa";
+        name = "Botola";
         type = EntityType.OBJECT;
-        solidArea = new Rectangle(0, 0, 44, 34);
+        solidArea = new Rectangle(0, 0, WIDTH, HEIGHT);
+        texture = gp.resourceLoader.loadImage(
+                "/VRM/res/objects/floor_exit.png", TEXTURE_SIZE, TEXTURE_SIZE);
     }
 
+    @Override
     public void draw(Graphics2D g2) {
-        g2.setColor(new Color(18, 15, 22));
-        g2.fillOval(worldX, worldY, 44, 34);
-        g2.setColor(new Color(135, 115, 145));
-        g2.drawOval(worldX, worldY, 44, 34);
-        for (int step = 0; step < 3; step++) {
-            g2.drawLine(worldX + 9 + step * 4, worldY + 11 + step * 5,
-                    worldX + 35 - step * 4, worldY + 11 + step * 5);
-        }
+        // Il coperchio sollevato sporge sopra l'ingombro della botola sul pavimento.
+        g2.drawImage(texture, worldX, worldY - (TEXTURE_SIZE - HEIGHT), null);
     }
 }

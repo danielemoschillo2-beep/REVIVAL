@@ -187,8 +187,8 @@ public class RoomManager {
 
     private void spawnFloorExit() {
         Rectangle walkableTiles = currentRoom.getGeometry().getWalkableBounds();
-        int width = 44;
-        int height = 34;
+        int width = FloorExit.WIDTH;
+        int height = FloorExit.HEIGHT;
         int centerX = gp.getRoomOffsetX()
                 + walkableTiles.x * gp.tileSize
                 + walkableTiles.width * gp.tileSize / 2;

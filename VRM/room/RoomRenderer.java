@@ -4,12 +4,8 @@ import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
-import java.util.EnumMap;
-import java.util.HashMap;
-import java.util.Map;
 
 import VRM.config.Constants;
-import VRM.config.Variable;
 import VRM.main.GamePanel;
 import VRM.room.RoomEnums.DoorDirection;
 import VRM.room.RoomEnums.DoorState;
@@ -17,86 +13,63 @@ import VRM.room.RoomEnums.RoomType;
 
 public class RoomRenderer {
 
-    private static final Color WALL_COLOR = new Color(45, 38, 42);
-    private static final Color OPEN_DOOR_COLOR = new Color(184, 137, 82);
-    private static final Color CLOSED_DOOR_COLOR = new Color(105, 53, 42);
-    private static final Color LOCKED_DOOR_COLOR = new Color(190, 157, 54);
-
     private final GamePanel gp;
-    private final Map<TextureKey, RoomTextureSet> textureSets = new HashMap<>();
     private final RoomBackground[] floor1Backgrounds = new RoomBackground[3];
-    private final RoomBackground floor2Background;
-    private final BufferedImage[] shopBackgrounds = new BufferedImage[3];
-    private final BufferedImage floor2DoorOpen;
-    private final BufferedImage floor2DoorClosed;
-    private final Map<DoorDirection, DoorTextureSet> floor1Doors =
-            new EnumMap<>(DoorDirection.class);
+    private final RoomBackground[] floor2Backgrounds = new RoomBackground[3];
+    private final RoomBackground floor2ShopBackground;
+    private final RoomBackground[] floor3Backgrounds = new RoomBackground[3];
+    private final RoomBackground floor3ShopBackground;
+    private final DoorSprites doors;
 
     public RoomRenderer(GamePanel gp) {
         this.gp = gp;
-        for (int floor = 2; floor <= shopBackgrounds.length; floor++) {
-            shopBackgrounds[floor - 1] = gp.resourceLoader.loadImage(
-                    "/VRM/res/room/shops/floor" + floor + "-shop.png", 816, 528);
-        }
-        loadFloor1Doors();
-        int[][] schoolFloorBounds = {
-                {90, 104, 728, 424}, {82, 86, 732, 438}, {76, 80, 740, 442}
-        };
+        floor3ShopBackground = loadBackground("/VRM/res/room/shops/floor3-shop.png");
+        doors = new DoorSprites();
+        floor2ShopBackground = loadBackground("/VRM/res/room/shops/floor2-shop.png");
         for (int variant = 0; variant < floor1Backgrounds.length; variant++) {
-            int[] bounds = schoolFloorBounds[variant];
-            floor1Backgrounds[variant] = new RoomBackground(gp.resourceLoader.loadImage(
-                    "/VRM/res/room/floor1_school/refined/room-" + (variant + 1) + ".png",
-                    816, 528), bounds[0], bounds[1], bounds[2], bounds[3]);
+            floor1Backgrounds[variant] = loadBackground(
+                    "/VRM/res/room/floor1_school/refined/room-" + (variant + 1) + ".png");
         }
-        String floor2Path = "/VRM/res/room/floor2_revival/";
-        floor2Background = new RoomBackground(gp.resourceLoader.loadImage(
-                floor2Path + "background.png", 816, 528),
-                74, 78, 740, 430);
-        BufferedImage doors = gp.resourceLoader.loadImage(
-                floor2Path + "doors-atlas.png", 1254, 1254);
-        // Solo telaio metallico e soglia: la muratura resta quella del fondale.
-        // Si escludono la cornice beige esterna e il pavimento extra dell'atlante.
-        floor2DoorOpen = doors.getSubimage(60, 100, 510, 600);
-        floor2DoorClosed = doors.getSubimage(687, 100, 510, 600);
+        for (int variant = 0; variant < floor2Backgrounds.length; variant++) {
+            floor2Backgrounds[variant] = loadBackground(
+                    "/VRM/res/room/floor2_revival/room-" + (variant + 1) + ".png");
+        }
+
+        for (int variant = 0; variant < floor3Backgrounds.length; variant++) {
+            floor3Backgrounds[variant] = loadBackground(
+                    "/VRM/res/room/floor3_office/room-" + (variant + 1) + ".png");
+        }
+
+    }
+
+    private RoomBackground loadBackground(String path) {
+        // Tutti i fondali condividono gli stessi riferimenti di proiezione:
+        // il pavimento sorgente viene raccordato alla medesima fascia di muro.
+        return new RoomBackground(gp.resourceLoader.loadImage(path, 816, 528),
+                80, 88, 734, 436);
     }
 
     public void draw(Graphics2D g2, Room room) {
         RoomGeometry geometry = room.getGeometry();
-        Rectangle walkableBounds = geometry.getWalkableBounds();
-        Color floorColor = getFloorColor(room.getType());
         int roomOffsetX = gp.getRoomOffsetX();
         int roomOffsetY = gp.getRoomOffsetY();
-        boolean useSchoolBackground = gp.getCurrentFloor().getFloorNumber() == 1;
-        boolean useShopBackground = room.getType() == RoomType.SHOP && !useSchoolBackground;
-        boolean useFloor2Background = gp.getCurrentFloor().getFloorNumber() == 2;
-
-        RoomTextureSet textureSet = useShopBackground || useSchoolBackground || useFloor2Background
-                ? null : getTextureSet(room);
-        if (useShopBackground) {
-            g2.drawImage(shopBackgrounds[gp.getCurrentFloor().getFloorNumber() - 1],
-                    roomOffsetX, roomOffsetY, null);
-        } else if (useFloor2Background) {
-            drawBackground(g2, floor2Background, roomOffsetX, roomOffsetY);
-        } else if (useSchoolBackground) {
-            int variant = Math.floorMod(room.getTextureType() - 1, floor1Backgrounds.length);
-            drawBackground(g2, floor1Backgrounds[variant], roomOffsetX, roomOffsetY);
+        int floor = gp.getCurrentFloor().getFloorNumber();
+        if (room.getType() == RoomType.SHOP && floor != 1) {
+            if (floor == 2) {
+                drawBackground(g2, floor2ShopBackground, roomOffsetX, roomOffsetY);
+            } else {
+                drawBackground(g2, floor3ShopBackground, roomOffsetX, roomOffsetY);
+            }
         } else {
-            drawFloor(g2, walkableBounds, floorColor, roomOffsetX, roomOffsetY, textureSet);
+            RoomBackground background = switch (floor) {
+                case 1 -> floor1Backgrounds[Math.floorMod(room.getTextureType() - 1, floor1Backgrounds.length)];
+                case 2 -> floor2Backgrounds[Math.floorMod(room.getTextureType() - 1, floor2Backgrounds.length)];
+                case 3 -> floor3Backgrounds[Math.floorMod(room.getTextureType() - 1, floor3Backgrounds.length)];
+                default -> throw new IllegalArgumentException("Piano non valido");
+            };
+            drawBackground(g2, background, roomOffsetX, roomOffsetY);
         }
         drawObstacles(g2, room, roomOffsetX, roomOffsetY);
-
-        if (!useShopBackground && !useSchoolBackground && !useFloor2Background) {
-            for (int row = 0; row < geometry.getRows(); row++) {
-                for (int col = 0; col < geometry.getColumns(); col++) {
-                    int screenX = roomOffsetX + col * gp.tileSize;
-                    int screenY = roomOffsetY + row * gp.tileSize;
-
-                    if (!walkableBounds.contains(col, row)) {
-                        drawWallTile(g2, col, row, screenX, screenY, textureSet);
-                    }
-                }
-            }
-        }
 
         for (DoorDirection direction : room.getDoors()) {
             drawDoor(g2, room, direction,
@@ -141,13 +114,8 @@ public class RoomRenderer {
                 continue;
             }
 
-            // Rappresentazione provvisoria sostituibile con rocce o arredi texturizzati.
-            g2.setColor(new Color(20, 18, 22, 125));
-            g2.fillRoundRect(x + 5, y + 8, width - 8, height - 8, 12, 12);
-            g2.setColor(new Color(82, 73, 72));
-            g2.fillRoundRect(x + 4, y + 3, width - 8, height - 10, 12, 12);
-            g2.setColor(new Color(145, 125, 112));
-            g2.drawRoundRect(x + 4, y + 3, width - 8, height - 10, 12, 12);
+            drawInstitutionalFurniture(g2, x, y, width, height,
+                    gp.getCurrentFloor().getFloorNumber() == 2);
         }
     }
 
@@ -172,248 +140,54 @@ public class RoomRenderer {
         g2.fillRect(x + width - 24, y + 16, 12, 16);
     }
 
-    private void drawFloor(Graphics2D g2, Rectangle walkableBounds, Color fallbackColor,
-            int roomOffsetX, int roomOffsetY, RoomTextureSet textureSet) {
-        int floorX = roomOffsetX + walkableBounds.x * gp.tileSize;
-        int floorY = roomOffsetY + walkableBounds.y * gp.tileSize;
-        int blockWidth = gp.tileSize * Constants.GROUND_BLOCK_COLUMNS;
-        int blockHeight = gp.tileSize * Constants.GROUND_BLOCK_ROWS;
-        int horizontalOverlap = gp.tileSize;
-        int verticalOverlap = gp.tileSize;
-        int rightX = floorX + blockWidth - horizontalOverlap;
-        int bottomY = floorY + blockHeight - verticalOverlap;
-
-        g2.setColor(fallbackColor);
-        g2.fillRect(
-                floorX,
-                floorY,
-                walkableBounds.width * gp.tileSize,
-                walkableBounds.height * gp.tileSize);
-
-        BufferedImage groundTexture = textureSet.getGroundTexture();
-        int sourceWidth = groundTexture.getWidth();
-        int sourceHeight = groundTexture.getHeight();
-
-        g2.drawImage(groundTexture,
-                floorX, floorY, floorX + blockWidth, floorY + blockHeight,
-                0, 0, sourceWidth, sourceHeight, null);
-        g2.drawImage(groundTexture,
-                rightX, floorY, rightX + blockWidth, floorY + blockHeight,
-                sourceWidth, 0, 0, sourceHeight, null);
-        g2.drawImage(groundTexture,
-                floorX, bottomY, floorX + blockWidth, bottomY + blockHeight,
-                0, sourceHeight, sourceWidth, 0, null);
-        g2.drawImage(groundTexture,
-                rightX, bottomY, rightX + blockWidth, bottomY + blockHeight,
-                sourceWidth, sourceHeight, 0, 0, null);
-    }
-
-    private void drawWallTile(Graphics2D g2, int col, int row, int screenX, int screenY,
-            RoomTextureSet textureSet) {
-        g2.setColor(WALL_COLOR);
-        g2.fillRect(screenX, screenY, gp.tileSize, gp.tileSize);
-
-        boolean mirrorHorizontally = col > Constants.ROOM_COLUMNS / 2;
-        boolean mirrorVertically = row > Constants.ROOM_ROWS / 2;
-        int tileIndex = Constants.WALL_TILE_INDEX[row][col];
-        BufferedImage wallTile = textureSet.getWallTile(tileIndex);
-
-        int sourceLeft = mirrorHorizontally ? wallTile.getWidth() : 0;
-        int sourceRight = mirrorHorizontally ? 0 : wallTile.getWidth();
-        int sourceTop = mirrorVertically ? wallTile.getHeight() : 0;
-        int sourceBottom = mirrorVertically ? 0 : wallTile.getHeight();
-
-        g2.drawImage(
-                wallTile,
-                screenX,
-                screenY,
-                screenX + gp.tileSize,
-                screenY + gp.tileSize,
-                sourceLeft,
-                sourceTop,
-                sourceRight,
-                sourceBottom,
-                null);
+    private void drawInstitutionalFurniture(Graphics2D g2, int x, int y, int width, int height, boolean blue) {
+        g2.setColor(new Color(30, 28, 30, 100));
+        g2.fillRect(x + 6, y + 8, width - 8, height - 8);
+        g2.setColor(new Color(0x2b2c32));
+        g2.fillRect(x + 4, y + 4, width - 8, height - 8);
+        g2.setColor(new Color(blue ? 0x394954 : 0x5f6863));
+        g2.fillRect(x + 6, y + 6, width - 12, height - 14);
+        g2.setColor(new Color(blue ? 0x849799 : 0x939d94));
+        g2.fillRect(x + 6, y + 6, width - 12, 2);
+        if (height > width) {
+            g2.setColor(new Color(blue ? 0x4a6676 : 0x727a72));
+            g2.fillRect(x + 8, y + 10, width - 16, height / 2 - 12);
+            g2.fillRect(x + 8, y + height / 2 + 2, width - 16, height / 2 - 12);
+            g2.setColor(new Color(blue ? 0xc9b78d : 0xb5b9ab));
+            g2.fillRect(x + width / 2 - 6, y + height / 4, 12, 2);
+            g2.fillRect(x + width / 2 - 6, y + height * 3 / 4, 12, 2);
+        } else {
+            g2.setColor(new Color(blue ? 0xe4dcc6 : 0xc8cec2));
+            g2.fillRect(x + 12, y + 14, 20, 14);
+            g2.setColor(new Color(blue ? 0x496675 : 0x6e766e));
+            g2.fillRect(x + width - 24, y + 14, 10, 18);
+        }
     }
 
     private void drawDoor(Graphics2D g2, Room room, DoorDirection direction,
             Rectangle doorBounds, DoorState doorState, int roomOffsetX, int roomOffsetY) {
-        int screenX = roomOffsetX + doorBounds.x;
-        int screenY = roomOffsetY + doorBounds.y;
-
-        if (gp.getCurrentFloor().getFloorNumber() == 2) {
-            drawFloor2Door(g2, direction, doorBounds, doorState, roomOffsetX, roomOffsetY);
-            return;
-        }
-
-        if (gp.getCurrentFloor().getFloorNumber() == 1) {
-            Room connectedRoom = room.getConnectedRoom(direction);
-            boolean leadsToBoss = room.getType() == RoomType.BOSS
-                    || connectedRoom != null && connectedRoom.getType() == RoomType.BOSS;
-            boolean isOpen = doorState == DoorState.OPEN;
-            DoorTextureSet textures = floor1Doors.get(direction);
-            BufferedImage image = textures.select(leadsToBoss, isOpen);
-            Rectangle visualBounds = doorBounds;
-
-            // Telaio e soglia mantengono lo stesso ingombro in entrambi gli stati.
-            g2.drawImage(image,
-                    roomOffsetX + visualBounds.x,
-                    roomOffsetY + visualBounds.y,
-                    visualBounds.width, visualBounds.height, null);
-            return;
-        }
-
-        // Colori temporanei ancora usati dai piani privi di un set definitivo.
-        g2.setColor(switch (doorState) {
-            case OPEN -> OPEN_DOOR_COLOR;
-            case CLOSED -> CLOSED_DOOR_COLOR;
-            case LOCKED -> LOCKED_DOOR_COLOR;
-        });
-        g2.fillRect(screenX, screenY, doorBounds.width, doorBounds.height);
-    }
-
-    private void drawFloor2Door(Graphics2D g2, DoorDirection direction,
-            Rectangle bounds, DoorState state, int offsetX, int offsetY) {
-        BufferedImage image = state == DoorState.OPEN ? floor2DoorOpen : floor2DoorClosed;
-        Graphics2D doorGraphics = (Graphics2D) g2.create();
-        try {
-            doorGraphics.translate(offsetX + bounds.getCenterX(), offsetY + bounds.getCenterY());
-            double angle = switch (direction) {
-                case UP -> 0;
-                case DOWN -> Math.PI;
-                case LEFT -> -Math.PI / 2;
-                case RIGHT -> Math.PI / 2;
-            };
-            doorGraphics.rotate(angle);
-            // Mantiene continua la fascia esterna del muro. Nel riferimento UP
-            // il telaio parte a 36 px dal bordo e la soglia termina a 96 px.
-            // La rotazione applica lo stesso raccordo alle altre tre direzioni.
-            int wallDepth = Constants.ROOM_WALL_THICKNESS * gp.tileSize;
-            // Il bordo inferiore del fondale è più spesso: preserva anche lì
-            // la fascia beige, senza farla coprire dalla lampada del telaio.
-            int outerMargin = direction == DoorDirection.DOWN
-                    ? gp.tileSize : gp.tileSize * 3 / 4;
-            int depth = wallDepth - outerMargin;
-            int width = gp.tileSize * 3 / 2;
-            doorGraphics.drawImage(image, -width / 2, -wallDepth / 2 + outerMargin,
-                    width, depth, null);
-        } finally {
-            doorGraphics.dispose();
-        }
-    }
-
-    private void loadFloor1Doors() {
-        for (DoorDirection direction : DoorDirection.values()) {
-            floor1Doors.put(direction, new DoorTextureSet(
-                    createSchoolDoor(direction, false, true),
-                    createSchoolDoor(direction, false, false),
-                    createSchoolDoor(direction, true, true),
-                    createSchoolDoor(direction, true, false)));
-        }
-    }
-
-    /** Telaio fisso; la fascia esterna della parete resta visibile sopra la porta. */
-    private BufferedImage createSchoolDoor(DoorDirection direction, boolean boss, boolean open) {
-        int width = 36;
-        int depth = 48;
-        int top = 16;
-        BufferedImage pixels = new BufferedImage(width, depth, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D art = pixels.createGraphics();
-        art.setColor(new Color(0x203b3d));
-        art.fillRect(0, top, width, depth - top);
-        art.setColor(new Color(boss ? 0x745342 : 0x456260));
-        art.fillRect(1, top + 1, width - 2, depth - top - 1);
-        art.setColor(new Color(boss ? 0xc29a65 : 0x9da797));
-        art.fillRect(1, top + 1, width - 2, 1);
-        art.fillRect(1, top + 2, 1, depth - top - 3);
-        art.setColor(new Color(0x172827));
-        art.fillRect(5, top + 4, 26, depth - top - 4);
-        art.setColor(new Color(0x263c3b));
-        art.fillRect(3, top + 3, 2, depth - top - 3);
-        art.fillRect(31, top + 3, 2, depth - top - 3);
-        if (open) {
-            art.setColor(new Color(0x3a4540));
-            art.fillRect(6, depth - 7, 24, 1);
-            art.setColor(new Color(0x8e7452));
-            art.fillRect(6, depth - 6, 24, 6);
-            art.setColor(new Color(0xba9a6c));
-            art.fillRect(6, depth - 5, 24, 4);
-            art.setColor(new Color(0xd1b381));
-            art.fillRect(6, depth - 5, 24, 1);
+        int floor = gp.getCurrentFloor().getFloorNumber();
+        Room connectedRoom = room.getConnectedRoom(direction);
+        boolean leadsToBoss = room.getType() == RoomType.BOSS
+                || connectedRoom != null && connectedRoom.getType() == RoomType.BOSS;
+        BufferedImage image = doors.get(floor, direction, leadsToBoss, doorState == DoorState.OPEN);
+        // Il vano coincide con la collisione; gli stipiti occupano il muro ai suoi lati.
+        Rectangle visualBounds = new Rectangle(doorBounds);
+        boolean vertical = direction == DoorDirection.UP || direction == DoorDirection.DOWN;
+        if (vertical) {
+            visualBounds.x -= gp.tileSize / 4;
+            visualBounds.width += gp.tileSize / 2;
         } else {
-            art.setColor(new Color(boss ? 0x69493d : 0x846543));
-            art.fillRect(6, top + 4, 24, depth - top - 5);
-            art.setColor(new Color(boss ? 0x936650 : 0xac895d));
-            art.fillRect(8, top + 6, 20, 10);
-            art.fillRect(8, top + 19, 20, 10);
-            art.setColor(new Color(boss ? 0xb38260 : 0xc2a077));
-            art.fillRect(8, top + 6, 20, 1);
-            art.fillRect(8, top + 19, 20, 1);
-            art.setColor(new Color(0x58442e));
-            art.fillRect(27, top + 15, 2, 3);
-            art.setColor(new Color(0xd5bc81));
-            art.fillRect(27, top + 15, 1, 2);
-            art.setColor(new Color(0xbaa27a));
-            art.fillRect(6, depth - 1, 24, 1);
+            int frameHeight = image.getHeight() * doorBounds.width / image.getWidth();
+            visualBounds.y -= (frameHeight - doorBounds.height) / 2;
+            visualBounds.height = frameHeight;
         }
-        if (boss) {
-            art.setColor(new Color(0xd3a04b));
-            art.fillRect(15, top, 6, 1);
-        }
-        art.dispose();
-        boolean horizontal = direction == DoorDirection.LEFT || direction == DoorDirection.RIGHT;
-        BufferedImage oriented = new BufferedImage(horizontal ? depth : width,
-                horizontal ? width : depth, BufferedImage.TYPE_INT_ARGB);
-        for (int y = 0; y < depth; y++) {
-            for (int x = 0; x < width; x++) {
-                int color = pixels.getRGB(x, y);
-                switch (direction) {
-                    case UP -> oriented.setRGB(x, y, color);
-                    case DOWN -> oriented.setRGB(x, depth - 1 - y, color);
-                    case LEFT -> oriented.setRGB(y, width - 1 - x, color);
-                    case RIGHT -> oriented.setRGB(depth - 1 - y, x, color);
-                }
-            }
-        }
-        return new VRM.main.UtilityTool().scaleImage(oriented,
-                oriented.getWidth() * 2, oriented.getHeight() * 2);
-    }
-
-    private Color getFloorColor(RoomType roomType) {
-        return switch (roomType) {
-            case START -> new Color(72, 91, 78);
-            case COMBAT -> new Color(100, 67, 67);
-            case REWARD -> new Color(105, 92, 55);
-            case SHOP -> new Color(65, 78, 105);
-            case BOSS -> new Color(72, 48, 76);
-        };
-    }
-
-    private RoomTextureSet getTextureSet(Room room) {
-        int floorNumber = gp.getCurrentFloor().getFloorNumber();
-        TextureKey key = new TextureKey(
-                floorNumber, room.getTextureType(), room.getGroundTextureNumber());
-        // La cache evita di ricaricare le stesse immagini a ogni fotogramma.
-        return textureSets.computeIfAbsent(key, unused -> new RoomTextureSet(
-                gp, key.floorNumber(), key.textureType(), key.groundTextureNumber()));
-    }
-
-    private record TextureKey(int floorNumber, int textureType, int groundTextureNumber) {
+        g2.drawImage(image, roomOffsetX + visualBounds.x, roomOffsetY + visualBounds.y,
+                visualBounds.width, visualBounds.height, null);
     }
 
     private record RoomBackground(BufferedImage image, int left, int top,
             int right, int bottom) {
     }
 
-    private record DoorTextureSet(BufferedImage normalOpen,
-            BufferedImage normalClosed, BufferedImage bossOpen,
-            BufferedImage bossClosed) {
-
-        private BufferedImage select(boolean boss, boolean open) {
-            if (boss) {
-                return open ? bossOpen : bossClosed;
-            }
-            return open ? normalOpen : normalClosed;
-        }
-    }
 }
